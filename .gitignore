@@ -1,0 +1,15 @@
+# PlatformIO build artifacts
+.pio/
+.vscode/
+
+# Pico 5110 Studio (TurboWarp Desktop) dependencies & build outputs
+pico-studio/node_modules/
+pico-studio/dist/
+pico-studio/dist-renderer-webpack/
+pico-studio/dist-library-files/
+pico-studio/dist-extensions/
+pico-studio/dist-docs/
+
+# OS / editor noise
+.DS_Store
+*.log
