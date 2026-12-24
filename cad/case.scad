@@ -3,7 +3,7 @@
 // latch and clipped header pins. Measure yours.
 
 /* [View] */
-part = "assembly"; // [assembly, exploded, lid_off, section, print_plate, front, tray, back, plunger, knob]
+part = "assembly"; // [assembly, exploded, lid_off, section, print_plate_1, print_plate_2, front, tray, back, plunger, knob]
 show_hardware = true;
 show_electronics = true;
 show_wires = false;
@@ -59,5 +59,4 @@ if (part == "assembly") assembly();
 else if (part == "exploded") assembly(ex=1);
 else if (part == "lid_off") assembly(lid=false);
 else if (part == "section") intersection() { assembly(); translate([section_x-100,-50,-60]) cube([100,100,120]); }
-else if (part == "print_plate") color("SteelBlue") import("stl/print_plate.stl");
 else color("SteelBlue") import(str("stl/", part, ".stl"));

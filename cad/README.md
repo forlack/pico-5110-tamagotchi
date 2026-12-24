@@ -10,7 +10,7 @@ Outside 42.4 x 74 x 27.9 mm (the first version was 39 x 64 x 35 mm without a bac
 - `soldering.pdf` is the sheet to print: connections, cut lengths and order. `soldering.py` makes it from `wiring.py`
 - `case.scad` is the viewer: `QT_QPA_PLATFORM=xcb openscad case.scad`, views in the Customizer
 
-## Printed parts (no supports, as laid out in `stl/print_plate.stl`)
+## Printed parts (no supports)
 
 | Part | Bed face | Holds |
 |---|---|---|
@@ -21,6 +21,14 @@ Outside 42.4 x 74 x 27.9 mm (the first version was 39 x 64 x 35 mm without a bac
 | knob | wall side | the original knob's flutes and pointer fin, no skirt, 16 mm body, 6.7 mm off the wall (was 15) |
 
 0.20 mm layers, 3 walls, 15-20 % infill.
+
+Print order:
+
+1. `stl/print_plate_1.stl`: back, plunger, knob. About 36 min and 10 g (PETG, A1 mini, sliced estimate).
+   Try these before plate 2: the XIAO slides up its rails, the latch slides in and the plunger clicks it, the antenna
+   lies flat in its pocket, and the knob pushes onto the pot shaft.
+2. `stl/print_plate_2.stl`: front, tray. About 1 h 13 min and 25 g.
+   Check that the back's corner blocks drop into the front and the screws reach their nuts.
 
 ## Hardware
 

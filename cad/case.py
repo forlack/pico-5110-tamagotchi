@@ -255,8 +255,7 @@ def build_back():
     seat = Y_BACK - HEAD_H
     for x, z in SCREWS:
         p -= ycyl(M2_CLEAR, x, z, Y_POST - 1, seat - 0.2)    # 0.2 skin bridges the counterbore
-        p -= ycyl(HEAD_D, x, z, seat, Y_BACK + 1)
-        p -= ycone(HEAD_D, HEAD_D + 0.8, x, z, Y_BACK - 0.4, Y_BACK)
+        p -= ycyl(HEAD_D, x, z, seat, Y_BACK + 1)            # no edge chamfer: only 0.8 to the outer one
     # rails: the XIAO slides in from below towards the USB slot
     zr0, zr1 = 1.0, 19.5
     xs = XI_W / 2 + SLIDE                   # 9.1 slot wall
@@ -334,7 +333,8 @@ BED = {"front": lambda p: Pos(0, 0, -Y_FACE) * Rot(90, 0, 0) * p,
        "back": lambda p: Pos(0, 0, Y_BACK) * Rot(-90, 0, 0) * p,
        "plunger": lambda p: Pos(0, 0, -(Y_SEAM - PL_PLAY - PL_FL_T)) * Rot(90, 0, 0) * p,
        "knob": lambda p: Pos(0, 0, -X - KNOB_GAP) * Rot(0, -90, 0) * p}
-PLATE = {"front": (-46, 0), "tray": (0, 20), "back": (46, 0), "plunger": (-8, -8), "knob": (10, -8)}
+# print order: plate 1 is quick and holds the parts with fits to try, before the long front
+PLATES = {1: {"back": (0, 0), "plunger": (32, 12), "knob": (35, -8)}, 2: {"front": (0, 0), "tray": (44, 0)}}
 
 
 def build_all():
@@ -345,7 +345,7 @@ def build_all():
 def main():
     for d in ("stl", "step"):
         (HERE / d).mkdir(exist_ok=True)
-    plate = []
+    placed = {}
     for n, p in build_all().items():
         q = BED[n](p)
         bb = q.bounding_box()
@@ -353,8 +353,10 @@ def main():
               f"size={bb.size.X:.1f} x {bb.size.Y:.1f} x {bb.size.Z:.1f} zmin={bb.min.Z:.3f}")
         export_stl(q, str(HERE / f"stl/{n}.stl"))
         export_step(q, str(HERE / f"step/{n}.step"))
-        plate.append(Pos(PLATE[n][0] - bb.center().X, PLATE[n][1] - bb.center().Y, 0) * q)
-    export_stl(Compound(children=plate), str(HERE / "stl/print_plate.stl"))
+        x, y = next(pl[n] for pl in PLATES.values() if n in pl)
+        placed[n] = Pos(x - bb.center().X, y - bb.center().Y, 0) * q
+    for i, pl in PLATES.items():
+        export_stl(Compound(children=[placed[n] for n in pl]), str(HERE / f"stl/print_plate_{i}.stl"))
 
 
 if __name__ == "__main__":
