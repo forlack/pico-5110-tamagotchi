@@ -13,3 +13,10 @@ pico-studio/dist-docs/
 # OS / editor noise
 .DS_Store
 *.log
+
+# CAD: generated files and third-party models
+cad/stl/
+cad/step/
+cad/ref/
+cad/original/
+__pycache__/

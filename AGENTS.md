@@ -6,3 +6,6 @@ README.md has wiring, build/flash and Studio instructions.
 
 - Firmware: `pio run -e pico` (upload with `-t upload`). Studio: `./launch-pico-studio.sh`.
 - Repo: github.com/forlack/pico-5110-tamagotchi (**public**).
+- Case (`cad/`): build123d parts in `cad/case.py`, viewer `cad/case.scad`; `cad/README.md` has the checks, hardware and
+  assembly. After changing wires or pads in `cad/wiring.py`, rerun `cad/refs.py` and `cad/soldering.py` (the printed sheet).
+- The case is for a XIAO ESP32-S3 Plus and a 1.54" TFT; the firmware here still targets the Pico and Nokia 5110.
