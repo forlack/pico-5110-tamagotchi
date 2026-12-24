@@ -44,6 +44,8 @@ module assembly(ex=0, lid=true) {
     if (lid) {
       translate([0,ex*62,0]) { color("DarkSeaGreen") ref("xiao"); color("Gold") ref("xiao_pins"); }
       translate([0,ex*66,0]) color("Crimson") ref("latch");
+      translate([0,ex*74,0]) color("DarkOrange") ref("antenna");
+      if (ex == 0) color("#333") { ref("ant_plug"); ref("ant_cable"); }
     }
   }
   if (show_wires && ex == 0) { color("Magenta") ref("wires"); %ref("slack"); }

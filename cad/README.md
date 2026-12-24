@@ -16,7 +16,7 @@ Outside 42.4 x 74 x 27.9 mm (the first version was 39 x 64 x 35 mm without a bac
 |---|---|---|
 | front | front face | TFT, buttons, pot, buzzer, case nuts |
 | tray | screen side | battery, off the TFT's solder joints |
-| back | back face | XIAO (USB-C out of the top) and power latch |
+| back | back face | XIAO (USB-C out of the top), antenna and power latch |
 | plunger | flange | presses the latch, flush with the back |
 | knob | wall side | the original knob's flutes and pointer fin, no skirt, 16 mm body, 6.7 mm off the wall (was 15) |
 
@@ -47,13 +47,15 @@ Add a dab of glue to the nuts so they stay put.
   On the S3 Plus the BAT pads sit side by side at the end away from the USB, minus on the 5V side
   (the plain S3 differs).
 - Solder the XIAO after the tray is in, and the battery last: order in `soldering.pdf`.
-- The Wi-Fi antenna sold for the XIAO S3 (37.4 x 17.5 mm film, 65 mm cable) has no place in the case yet.
+- Wi-Fi / Bluetooth antenna: Seeed's film for the XIAO S3 (37.4 x 17.5 mm, 65 mm cable, sizes from the product page)
+  sticks uncut in the pocket inside the back. The spare cable folds beside the XIAO, on the buzzer side. The pot's
+  metal is 2 mm away, so try the range with the case closed.
 
 ## Assembly
 
 1. Case nuts into the corner slots. TFT and buttons into front, then pot, then buzzer.
 2. Tilt the tray in under the top posts, then the battery.
-3. Back: drop in the plunger, slide the latch in from the left (switch towards the lid) and hold it with a
+3. Back: stick in the antenna and snap its plug onto the XIAO. Drop in the plunger, slide the latch in from the left (switch towards the lid) and hold it with a
    drop of glue. Slide the XIAO up its rails, USB first, and fit the stop screw.
 4. Close with M2 x 8. Press on the knob.
 

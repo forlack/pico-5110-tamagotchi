@@ -140,10 +140,12 @@ Two wires share 3V3 and two share GND: twist each pair and solder it once.</li>
 <li><b>Test on USB, no battery yet.</b> First, with a meter: no beep between 3V3 and GND, or between BAT + and BAT &minus;.
 Then plug in USB and try the screen, both buttons, the pot and the buzzer.</li>
 <li><b>Battery.</b> Unplug USB. Solder battery &minus; to IN &minus;, then battery + to IN +. Press the switch: the ESP should run without USB. Switch it off.</li>
-<li><b>Close it up.</b> Battery into the tray. Plunger, switch board and ESP into the back, then the small stop screw. Open and close the case like a book,
-hinged on the <b>buzzer side</b>. Fold spare wire between the pot and the buzzer. Nothing should be pinched.</li>
+<li><b>Close it up.</b> Battery into the tray. Stick the antenna in the pocket inside the back: <b>don't trim it</b>. Snap its
+plug onto the ESP. Plunger, switch board and ESP into the back, then the small stop screw. Fold the spare antenna cable beside the ESP,
+on the buzzer side. Open and close the case like a book,
+hinged on the <b>buzzer side</b>. Fold the other spare wire between the pot and the buzzer. Nothing should be pinched.</li>
 </ol>
-<p style="margin-top:2mm"><b>To charge:</b> plug in USB with the power switch <b>on</b>. <b>Antenna:</b> only needed for Wi-Fi or Bluetooth.</p>
+<p style="margin-top:2mm"><b>To charge:</b> plug in USB with the power switch <b>on</b>. <b>Antenna:</b> try Wi-Fi and Bluetooth with the case closed before gluing anything.</p>
 </html>"""
 
 

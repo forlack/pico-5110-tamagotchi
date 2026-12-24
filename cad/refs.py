@@ -59,6 +59,14 @@ def build_refs():
     r["wires"] = wiring.solids()
     r["wires_lid"] = wiring.solids(only_lid=True)
     r["slack"] = c.box(*wiring.SLACK)
+    # antenna film in BACK's pocket, its plug on the XIAO, the cable, and room to fold the spare cable
+    w, h, t = c.ANT
+    y = c.Y_SEAM + c.ANT_POCKET[2]
+    r["antenna"] = c.box(-w / 2, w / 2, y - t, y, c.ANT_Z - h / 2, c.ANT_Z + h / 2)
+    r["ant_plug"] = c.box(-6.3, -3.1, 15.0, 16.2, 0.2, 3.4)       # 2.5 over the board when mated
+    r["ant_cable"] = tube([(-4.7, 15.6, 0.2), (-4.7, 15.6, -1), (-13, 15.6, -1), (-13, 18.5, -1.4), (-8, 18.5, -2.8),
+                           (-8, 18.5, -10), (-8, y - t - 0.6, -12), (-8, y - t - 0.6, -14)], 1.13)
+    r["ant_spare"] = c.box(-17.6, -11.7, 14.6, 22.2, 0, 14)
     w, h, t = c.BAT
     r["battery"] = c.box(-w / 2, w / 2, c.Y_BAT, c.Y_BAT + t, c.BAT_Z - h / 2, c.BAT_Z + h / 2)
     # screws and nuts, modelled (M2, head 3.8 x 1.4 envelope)
@@ -71,6 +79,15 @@ def build_refs():
     y = c.XI_BACK + 0.2
     r["stop_screw"] = Compound(children=[c.ycyl(3.8, 0, c.STOP_Z, y - 1.4, y), c.ycyl(1.6, 0, c.STOP_Z, y, y + 4)])
     return r
+
+
+def tube(pts, d):
+    s = []
+    for p, q in zip(pts, pts[1:]):
+        v = Vector(*q) - Vector(*p)
+        s += (Plane(origin=(Vector(*p) + Vector(*q)) * 0.5, z_dir=v).location * Cylinder(d / 2, v.length)).solids()
+        s += (Pos(*q) * Sphere(d / 2)).solids()
+    return Compound(children=s)
 
 
 def hit(a, b):
@@ -152,13 +169,17 @@ if __name__ == "__main__":
         ("back", "button0_env"), ("tray", "tft_pins"), ("xiao_pins", "back"), ("knob", "front"), ("knob", "pot"),
         ("plunger", "back"), ("pot_nut", "front"), ("pot", "front"),
         ("pot_post", "front"), ("wires", "back"), ("wires", "front"), ("wires", "pot"), ("wires", "tray"),
-        ("wires", "battery"), ("wires", "buzzer"), ("wires", "xiao"), ("wires", "slack")]]
+        ("wires", "battery"), ("wires", "buzzer"), ("wires", "xiao"), ("wires", "slack"),
+        ("antenna", "pot"), ("antenna", "wires"), ("antenna", "back"), ("ant_plug", "battery"), ("ant_plug", "wires"),
+        ("ant_plug", "tray"), ("ant_cable", "wires"), ("ant_cable", "back"), ("ant_cable", "stop_screw"),
+        ("ant_cable", "buzzer"), ("ant_cable", "battery"), ("ant_spare", "wires"), ("ant_spare", "back")]]
     # BACK with the XIAO lowered onto everything else
     for dy in (0.5, 1, 2, 3, 4, 6, 8, 12):
-        jobs += [("hit", f"close dy={dy}", m, f, (0, dy, 0)) for m in ("back", "xiao", "stop_screw", "latch", "wires_lid")
+        jobs += [("hit", f"close dy={dy}", m, f, (0, dy, 0)) for m in ("back", "xiao", "stop_screw", "latch", "wires_lid", "antenna", "ant_plug", "ant_cable")
                  for f in ("front", "pot", "buzzer", "battery", "tray")]
     # XIAO slid into BACK, before the stop screw
     jobs += [("hit", f"slide dz=-{dz}", "xiao", "back", (0, 0, -dz)) for dz in (0.2, 1, 3, 6, 10, 15, 20)]
+    jobs += [("hit", f"slide dz=-{dz}", "ant_plug", "back", (0, 0, -dz)) for dz in (0.2, 1, 3, 6, 10, 15, 20)]
     jobs += [("hit", f"slide dx=-{dx}", "latch", "back", (-dx, 0, 0)) for dx in (0.2, 1, 3, 6, 10, 14)]
     jobs += [("hit", "pressed", "plunger", f, (0, -0.45, 0)) for f in ("back", "front")]
     # pot pushed out through its hole, before the buzzer

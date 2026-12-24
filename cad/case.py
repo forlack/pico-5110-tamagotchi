@@ -112,6 +112,13 @@ LAT_Y0 = LAT_SW_Y - LAT_H      # 18.15: underside of the PCB
 LAT_X1 = PL_X + LAT_SW         # right edge; left edge is LAT_X1 - 15
 
 
+# --- Wi-Fi / Bluetooth antenna: Seeed's film for the XIAO S3, 37.4 x 17.5 x 0.2, stuck in a pocket inside BACK
+# between the XIAO and the latch. The pocket runs 0.8 mm under FRONT's side walls, so the film fits uncut.
+ANT = (37.4, 17.5, 0.2)
+ANT_POCKET = (38.0, 18.0, 1.2)           # deep, to keep the film off the pot; leaves a 1.2 floor
+ANT_Z = -17.5                            # centre
+
+
 def box(x0, x1, y0, y1, z0, z1):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(x1 - x0, y1 - y0, z1 - z0)
 
@@ -284,6 +291,8 @@ def build_back():
     p -= ycyl(PL_HOLE, PL_X, PL_Z, Y_SEAM - 0.01, Y_BACK + 1)
     p -= ycyl(PL_FL_D + 0.6, PL_X, PL_Z, Y_SEAM - 3, Y_SEAM)
     p -= ycone(PL_HOLE, PL_HOLE + 1.6, PL_X, PL_Z, Y_BACK - 0.8, Y_BACK)
+    w, h, d = ANT_POCKET
+    p -= box(-w / 2, w / 2, Y_SEAM, Y_SEAM + d, ANT_Z - h / 2, ANT_Z + h / 2)
     # tongue closing FRONT's USB slot
     t = box(-USB_W / 2 + 0.2, USB_W / 2 - 0.2, USB_Y + USB_T / 2, Y_SEAM + 0.2, ZI1, Z1)
     p += t - plug_recess()
