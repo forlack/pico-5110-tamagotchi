@@ -45,6 +45,7 @@ CH_FACE = 1.0                  # around the front and back faces
 SCREW_IN = 4.0                 # from both outside faces (was 3.09: 0.69 mm wall at the nut)
 POST_LEG = 5.7                 # corner post (was 3.0: 0.8 mm wall at the hole)
 Y_POST = Y_SEAM - 2.4          # FRONT posts end here, BACK's corner bosses drop in on top
+BOSS_GAP = 0.2                 # BACK's corner bosses to FRONT's walls
 Y_POST_TOP = 13.2              # top posts start here at the wall, sloping 45 deg over the battery
 M2_CLEAR = 2.4
 NUT_AF = 4.3                   # M2 nut 4.0
@@ -84,8 +85,12 @@ XI_BOT = XI_TOP - 21.07        # -0.11
 USB_Y = XI_BACK - 2.8          # 15.9, centre of the connector
 USB_W, USB_T = 9.6, 3.8        # shell 8.94 x 3.2
 PLUG_W, PLUG_T, USB_WEB = 13.0, 7.2, 1.4   # recess for the plug's moulding (max 12.35 x 6.5)
-SLIDE = 0.2                    # board to rail, each side
-STOP_Z = XI_BOT - 0.2 - 1.9    # M2 x 4 stop screw, 3.8 head
+SLIDE = 0.1                    # board to rail, each side (0.2 printed a little loose)
+SLIDE_T = 0.15                 # play in thickness, XIAO and latch (0.25 and 0.3 printed a little loose)
+STOP_Z = XI_BOT - 0.2 - 1.9    # M2 x 5 stop screw, 3.8 head
+STOP_Y = 21.0                  # its post stays low: the wires soldered under the board slide in over it
+STOP_RIB = 6.2                 # post length along Z
+XI_LEDGE = 0.45                # the board rests on this much of its edge, clear of the solder on the pins
 
 
 # --- header stubs: strip the plastic, clip the pins to this. Wires solder to the stubs ---
@@ -112,11 +117,11 @@ LAT_Y0 = LAT_SW_Y - LAT_H      # 18.15: underside of the PCB
 LAT_X1 = PL_X + LAT_SW         # right edge; left edge is LAT_X1 - 15
 
 
-# --- Wi-Fi / Bluetooth antenna: Seeed's film for the XIAO S3, 37.4 x 17.5 x 0.2, stuck in a pocket inside BACK
-# between the XIAO and the latch. The pocket runs 0.8 mm under FRONT's side walls, so the film fits uncut.
-ANT = (37.4, 17.5, 0.2)
-ANT_POCKET = (38.0, 18.0, 1.2)           # deep, to keep the film off the pot; leaves a 1.2 floor
-ANT_Z = -17.5                            # centre
+# --- Wi-Fi / Bluetooth antenna: 40 x 20 film (measured), stuck in a pocket inside BACK between the
+# XIAO's stop post and the latch rails. It runs 2 mm under FRONT's side walls, so the film fits uncut.
+ANT = (40.0, 20.0, 0.2)
+ANT_POCKET = (40.4, 20.4, 1.2)           # deep, to keep the film off the pot; leaves a 1.2 floor
+ANT_Z = -16.5                            # centre
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -246,7 +251,7 @@ def build_back():
     p = slab(Y_SEAM, Y_BACK)
     p = chamfer(p.faces().sort_by(Axis.Y)[-1].edges(), CH_FACE)
     # corner bosses locate the lid and carry the screw heads
-    g = 0.2
+    g = BOSS_GAP
     for sx in (-1, 1):
         for zc, sz in ((ZI0, -1), (ZI1, 1)):
             q = [(sx * (XI - g), zc - sz * g), (sx * (XI - POST_LEG), zc - sz * g),
@@ -258,28 +263,28 @@ def build_back():
         p -= ycyl(HEAD_D, x, z, seat, Y_BACK + 1)            # no edge chamfer: only 0.8 to the outer one
     # rails: the XIAO slides in from below towards the USB slot
     zr0, zr1 = 1.0, 19.5
-    xs = XI_W / 2 + SLIDE                   # 9.1 slot wall
-    y_top = XI_BACK - XI_T - 0.25           # top of the board slot
+    xs = XI_W / 2 + SLIDE                   # 9.0 slot wall
+    y_top = XI_BACK - XI_T - SLIDE_T           # top of the board slot
     lip = 0.7                               # clears the header solder on the component side
     for sx in (-1, 1):
-        rail = [(xs + 1.8, Y_SEAM + 0.2), (xs - 0.9, Y_SEAM + 0.2), (xs - 0.9, XI_BACK), (xs, XI_BACK),
+        rail = [(xs + 1.8, Y_SEAM + 0.2), (xs - XI_LEDGE, Y_SEAM + 0.2), (xs - XI_LEDGE, XI_BACK), (xs, XI_BACK),
                 (xs, y_top), (xs - lip, y_top - lip), (xs - lip, y_top - lip - 0.8),
                 (xs + 1.3, y_top - lip - 0.8), (xs + 1.8, y_top - lip - 0.3)]
         f = make_face(Polyline(*[(sx * a, y, zr0) for a, y in rail], close=True))
         p += extrude(f, amount=zr1 - zr0, dir=(0, 0, 1))
-    # wire exits under the board edge: leads leave the pin stubs sideways
-    for z0, z1 in ((2.6, 6.4), (8.4, 12.2), (14.2, 18.0)):
-        for sx in (-1, 1):
-            p -= box(*sorted((sx * (xs - 1.5), sx * (xs + 3))), XI_BACK + 0.8, Y_SEAM, z0, z1)
-    # stop screw boss, just below the board's back
-    p += ycyl(4.4, 0, STOP_Z, XI_BACK + 0.2, Y_SEAM + 0.2)
-    p -= ycyl(1.75, 0, STOP_Z, XI_BACK - 1, XI_BACK + 0.2 + 4.2)
+    # stop screw post
+    # a rib along the push of the USB plug, as wide as the gap between the wires
+    z1 = STOP_Z - (STOP_RIB - 4.4)
+    rib = box(-2.2, 2.2, STOP_Y, Y_SEAM + 0.2, z1, STOP_Z)
+    rib += ycyl(4.4, 0, STOP_Z, STOP_Y, Y_SEAM + 0.2) + ycyl(4.4, 0, z1, STOP_Y, Y_SEAM + 0.2)
+    p += chamfer(rib.faces().sort_by(Axis.Y)[0].edges(), 0.4)
+    p -= ycyl(TFT_PILOT, 0, STOP_Z, STOP_Y - 1, Y_BACK - 1.2)
     # pegs hold the tray down by its bottom rib, not by the cell
     for sx in (-1, 1):
-        p += box(*sorted((sx * 11.6, sx * 14.4)), TRAY_RIB + 0.2, Y_SEAM + 0.2, TRAY_Z0 - 0.2, TRAY_Z0 + 2.8)
+        p += box(*sorted((sx * 11.6, sx * 14.4)), TRAY_RIB + 0.2, Y_SEAM + 0.2, TRAY_Z0 + 0.2, TRAY_Z0 + 2.8)
     # latch rails along X, end stops on the right; the lips take the push of the plunger
-    zh = LAT / 2 + SLIDE                    # 7.7
-    comp, under = LAT_Y0 + LAT_T + 0.15, LAT_Y0 - 0.15
+    zh = LAT / 2 + SLIDE                    # 7.6
+    comp, under = LAT_Y0 + LAT_T + SLIDE_T / 2, LAT_Y0 - SLIDE_T / 2
     for sz in (-1, 1):
         prof = [(Y_SEAM + 0.2, zh + 1.6), (Y_SEAM + 0.2, zh - 0.7), (comp, zh - 0.7), (comp, zh), (under, zh),
                 (under - 1.0, zh - 1.0), (under - 1.8, zh - 1.0), (under - 1.8, zh + 1.1), (under - 1.3, zh + 1.6)]

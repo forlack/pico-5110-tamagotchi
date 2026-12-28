@@ -58,8 +58,9 @@ def esp_rows():
     out = []
     for t, n, p, leg, pad in ESP:
         to = f"<b>{pad}</b>" + (f" &nbsp;(GPIO {GPIO[pad]})" if pad in GPIO else "")
-        note = {"1": "twist 1 + 2 together", "2": "one joint with 1", "3": "twist 3 + 4 together", "4": "one joint with 3"}.get(t, "")
-        out.append((tag(t), f"{p}, {leg}", f"ESP {to}", CUT[n] if p == "Screen" else "&ndash;", note))
+        p2 = leg.replace("outer leg", "leg")
+        note = {"1": "1 + 2", "2": "together", "3": "3 + 4", "4": "together"}.get(t, "")
+        out.append((tag(t), f"{p}, {p2}", f"<span class=nw>ESP {to}</span>", CUT[n] if p == "Screen" else "&ndash;", note))
     return out
 
 
@@ -221,85 +222,82 @@ def switch_svg():
     return "".join(s)
 
 
-CSS = """@page{size:letter;margin:11mm 14mm}*{box-sizing:border-box}
-body{font:10.4pt/1.3 'Noto Sans','DejaVu Sans',Arial,sans-serif;color:#000;margin:0}
-h1{font-size:19pt;margin:0 0 1mm}h2{font-size:13.5pt;margin:3.5mm 0 1.2mm;padding-top:1.6mm;border-top:2pt solid #000;break-after:avoid}
-p{margin:0 0 1.5mm}table{border-collapse:collapse;width:100%;margin:1mm 0 2mm}
-th{text-align:left;font-size:9pt;border-bottom:1.2pt solid #000;padding:.5mm 1.5mm}
-td{border-bottom:.5pt solid #888;padding:.7mm 1.5mm}.n{text-align:right;white-space:nowrap}tr{break-inside:avoid}
-.box{width:7mm}.box::before,.do li::before{content:"";display:inline-block;width:3.3mm;height:3.3mm;border:1pt solid #000;vertical-align:-.4mm}
-.do{list-style:none;margin:0 0 1.5mm;padding:0}.do li{padding-left:7mm;margin:0 0 1.1mm}.do li::before{margin-left:-5.5mm;margin-right:2.2mm}
-.tag{display:inline-block;min-width:6.5mm;text-align:center;border:1pt solid #000;border-radius:3mm;font-weight:700;font-size:9.5pt;padding:0 1mm}
-.stop{border:2pt solid #000;padding:1.5mm 3mm;margin:2mm 0;break-inside:avoid}.new{break-before:page;border-top:0;margin-top:0;padding-top:0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:0 8mm}.pic{width:118mm;margin:0 auto 1.5mm;break-inside:avoid}.side{display:grid;grid-template-columns:78mm 1fr;gap:5mm;align-items:center}.fig{width:100mm;margin:1mm auto}"""
+CSS = """@page{size:letter;margin:9mm 12mm 8mm}*{box-sizing:border-box}
+body{font:10pt/1.3 'Noto Sans','DejaVu Sans',Arial,sans-serif;color:#000;margin:0}
+h1{font-size:15pt;margin:0 0 .5mm}h2{font-size:11.5pt;margin:2mm 0 .8mm;padding-top:1mm;border-top:1.5pt solid #000;break-after:avoid}
+p{margin:0 0 1mm}table{border-collapse:collapse;width:100%;margin:.5mm 0 1.2mm}
+th{text-align:left;font-size:8pt;border-bottom:1pt solid #000;padding:.2mm 1mm;white-space:nowrap}
+td{border-bottom:.5pt solid #888;padding:.6mm 1mm}.n{text-align:right;white-space:nowrap}tr{break-inside:avoid}
+.box{width:6mm}.box::before,.do li::before{content:"";display:inline-block;width:3mm;height:3mm;border:1pt solid #000;vertical-align:-.4mm}
+.do{list-style:none;margin:0 0 1mm;padding:0}.do li{padding-left:5.5mm;margin:0 0 .9mm;text-indent:-5.5mm}.do li::before{margin-right:2mm}
+.tag{display:inline-block;min-width:6mm;text-align:center;border:1pt solid #000;border-radius:3mm;font-weight:700;font-size:8.5pt;line-height:1.2;padding:0 1mm}
+.stop{border:1.7pt solid #000;padding:1mm 2mm;margin:1mm 0;break-inside:avoid}.new{break-before:page;border-top:0;margin-top:0;padding-top:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 7mm}.pl{display:grid;grid-template-columns:92mm 1fr;gap:4mm;align-items:center}
+.nw{white-space:nowrap}.strip td{text-align:center;border:.5pt solid #888;padding:.5mm}
+.gr{display:grid;grid-template-columns:82mm 1fr;gap:6mm}.st{display:grid;grid-template-columns:1fr 66mm;gap:5mm;align-items:center}
+.sm{grid-template-columns:84mm 1fr!important}
+.four{display:grid;grid-template-columns:72mm 1fr;gap:4mm;align-items:center}
+.side{display:grid;grid-template-columns:66mm 1fr;gap:4mm;align-items:center}"""
 
 
 def html():
-    lk = [(tag("A"), f"Left button, <b>outer leg</b> &rarr; right button, <b>outer leg</b>", cut("A")),
-          (tag("B"), f"Left button, <b>outer leg</b> &rarr; buzzer <b>{MINUS}</b>", cut("B")),
-          (tag("C"), "Left button, <b>outer leg</b>. Other end stays loose until step 3", cut("C"))]
+    lk = [(tag("A"), f"Left button <b>outer</b> to right button <b>outer</b> leg", cut("A")),
+          (tag("B"), f"Left button <b>outer</b> leg to buzzer <b>{MINUS}</b>", cut("B")),
+          (tag("C"), "Left button <b>outer</b> leg. Other end: step 3", cut("C"))]
     return f"""<!doctype html><html lang=en><meta charset=utf-8><title>Tamagotchi soldering guide</title><style>{CSS}</style>
 <h1>Tamagotchi soldering guide</h1>
-<p><b>Start here and work down. Don't skip ahead.</b> Tick each box when it's done. Every wire has a tag: put a bit of tape with that number or letter
-on the wire's loose end as soon as you solder it. &ldquo;mm&rdquo; is the length to cut; strip 3 mm at each end.</p>
+<p>Work in order. Tape each wire's tag to its loose end. Lengths are in mm, with 3 mm to strip at each end.</p>
 <h2>Before you start</h2>
-{do("Screen and ESP: header plastic pulled off, pins clipped to 1.5 mm.", "Pot: shaft cut to 5 mm past the end of the thread.",
-    f"Switch board: find the pads marked <b>IN +</b>, <b>IN {MINUS}</b>, <b>OUT +</b> and <b>OUT {MINUS}</b>.",
-    f"Battery: check which wire is + with a meter. Colours can be wrong. Tape both ends and put it away until step 6.",
-    "Code: use the GPIO numbers in step 4. Pin numbers from another board won't work.")}
+{do("Screen and ESP: pull off the header plastic, clip pins to 1.5 mm.", "Pot: cut shaft to 5 mm past the thread.",
+    "Battery: find + with a meter, tape both ends, set aside.", "Code: use the GPIO numbers in step 4.")}
 <h2>Step 1. Solder wires to the parts, on the bench</h2>
-<p><b>Left and right always mean from the front</b> of the finished toy, screen facing you. The buzzer is on the left and the pot on the right.</p>
-<p><b>Screen:</b> cut one 8-wire ribbon <b>{RIBBON} mm</b> long and solder it straight across the 8 pins,
-in this order. Split the last 15 mm so the wires can spread. If the names printed on the board are in another order, go by the names.</p>
-<div class=two>{table(("Tag", "Screen pin"), [(tag(t), f"<b>{leg}</b>") for t, n, p, leg, _ in
-    sorted(ESP, key=lambda x: list(w.W).index(x[1])) if p == "Screen"])}
-<div>{table(("Tag", "Other parts", "mm"), bench_rows("Pot") + bench_rows("Buzzer") + bench_rows("button"))}</div></div>
-<p><b>Ground wires.</b> A, B and C all share the left button's outer leg: twist them together and make one joint.</p>
-{table(("Tag", "From and to", "mm"), lk)}
+<p><b>Left and right are as seen from the front.</b> Buzzer left, pot right.</p>
+<p><b>Screen:</b> 8-wire ribbon, <b>{RIBBON} mm</b>, last 15 mm split. Go by the names printed on the board.</p>
+<table class=strip><tr>{"".join(f"<td><b>{leg}</b><br>{tag(t)}</td>" for t, n, p, leg, _ in
+    sorted(ESP, key=lambda x: list(w.W).index(x[1])) if p == "Screen")}<td class=box></td></tr></table>
+<div class=gr><div>{table(("Tag", "Other parts", "mm"), bench_rows("Pot") + bench_rows("Buzzer") + bench_rows("button"))}</div>
+<div>{table(("Tag", "Ground wires", "mm"), lk)}
+<p>Twist A, B and C into one joint on the left button.</p></div></div>
 
-<h2 class=new>Step 2. Put the parts in the front half</h2>
-<p>Lay the front half <b>on its face</b>, USB slot at the top. You are looking at the inside,
-so <b>left and right are swapped</b>: the left button is on your right.</p>
-<div class=pic>{front_svg()}</div>
-{do("Case nuts into the four corner slots.", "Screen, with its screws, then buttons, pot and buzzer.",
-    "Lay the screen ribbon flat behind the screen, pointing down.", "Fit the <b>empty</b> battery tray over the ribbon. No battery yet.")}
-<div class=stop><b>STOP.</b> Is the tray in? It can't go in after the ESP is soldered.</div>
+
+<h2>Step 2. Put the parts in the front half</h2>
+<p>Seen from inside, so <b>left and right are swapped</b>.</p>
+<div class="pl sm"><div>{front_svg()}</div><div>{do("Case nuts into the four corner slots.", "Screen and screws, then buttons, pot, buzzer.",
+    "Ribbon flat behind the screen, pointing down.", "<b>Empty</b> battery tray over the ribbon.")}
+<div class=stop><b>The tray can't go in after the ESP is soldered.</b></div></div></div>
 <h2>Step 3. Switch board to ESP</h2>
-<p>Turn the ESP <b>underside up, USB at the top</b>, like the picture in step 4 on the next page. BAT {MINUS} is then on the left and BAT + on the right.</p>
-{table(("Tag", "From", "To", "mm"), [(tag("D"), "Switch board <b>OUT +</b>", "ESP <b>BAT +</b>", cut("D")),
+<p>ESP <b>underside up, USB at the top</b>: BAT {MINUS} is left, BAT + is right.</p>
+<div class=st><div>{table(("Tag", "From", "To", "mm"), [(tag("D"), "Switch board <b>OUT +</b>", "ESP <b>BAT +</b>", cut("D")),
     (tag("E"), f"Switch board <b>OUT {MINUS}</b>", f"ESP <b>BAT {MINUS}</b>", cut("E")),
-    (tag("C"), "Loose end from the left button", f"Switch board <b>OUT {MINUS}</b>, one joint with E", "&ndash;")])}
-<div class=side><div class=sw>{switch_svg()}</div><p>C and E share OUT {MINUS}: twist them together and make one joint.<br>
-<b>Switch board, button side up.</b> All its wires leave from the edge away from the button. The pads on yours may sit in a different order:
-<b>go by the names printed on it.</b></p></div>
-<h2 class=new>Step 4. Wires to the ESP</h2>
-<p>Tape the ESP on a piece of card over the empty tray, still underside up with USB at the top. Solder in this order, because later wires
-cover earlier ones. <b>One wire at a time:</b> find its tag, trim it if a length is shown
-(measured from the screen), strip, solder, tick.</p>
-<div class=fig>{xiao_svg()}</div>
-{table(("Tag", "Wire from", "Solder to", "Trim to, mm", "Note"), esp_rows())}
-<p><b>5V and D0 stay empty.</b> 5V has no power when running on the battery.</p>
+    (tag("C"), "Left button's loose end", f"Switch board <b>OUT {MINUS}</b>", "&ndash;")])}
+<p>Twist C and E into one joint. Pad order may differ: <b>go by the printed names.</b></p></div>
+<div>{switch_svg()}</div></div>
 
-<h2>Step 5. Test on USB, with no battery</h2>
-{do("Meter on beep: <b>3V3 to GND</b> must not beep steadily.", f"<b>BAT + to BAT {MINUS}</b> must not beep steadily. A short chirp is fine for both.",
-    "Look for solder touching two pads.", "Plug in USB and load the code. Screen, both buttons, pot and buzzer all work.")}
-<div class=stop><b>STOP.</b> Don't connect the battery until everything above works. If the ESP gets hot, unplug it straight away.</div>
-<h2 class=new>Step 6. Battery</h2>
-<div class=stop><b>One wire at a time.</b> Keep tape on the other bare end. The two battery wires must never touch, and never cut both at once.</div>
+<h2 class=new>Step 4. Wires to the ESP</h2>
+<p>Tape the ESP to card over the empty tray, underside up. Solder in this order. Trim screen wires one at a time, measured from the screen.</p>
+<div class=four><div>{xiao_svg()}
+<p><b>Lay wires flat</b> toward the middle, then out past the <b>bottom edge</b>. Keep the two long edges clear: they slide in the rails.</p></div>
+<div>{table(("Tag", "Wire from", "Solder to", "Trim, mm", "Joint"), esp_rows())}</div></div>
+<div class="two top"><div><h2>Step 5. Test on USB, with no battery</h2>
+{do(f"Meter: no steady beep from <b>3V3 to GND</b> or <b>BAT + to BAT {MINUS}</b>.",
+    "Plug in USB, load the code. Test screen, buttons, pot, buzzer.")}
+<div class=stop><b>Fix any fault before adding the battery.</b> Unplug if the ESP gets hot.</div>
+</div><div><h2>Step 6. Battery</h2>
+<div class=stop><b>One wire at a time.</b> Keep the other taped. Never let them touch or cut both at once.</div>
 {do("<b>Unplug USB.</b>")}
 {table(("Tag", "From", "To", "mm"), [(tag("F"), f"Battery <b>{MINUS}</b>", f"Switch board <b>IN {MINUS}</b>", cut("F")),
     (tag("G"), "Battery <b>+</b>", "Switch board <b>IN +</b>", cut("G"))])}
-{do("Press the switch. The ESP runs without USB.", "Press it again so it's <b>off</b>.")}
+{do("Switch on: the ESP runs. Switch <b>off</b>.")}
+</div></div>
 <h2>Step 7. Close it up</h2>
-<p>Lay the back cover <b>outside down</b>, USB end at the top. <b>Turn the ESP over</b> from how you soldered it: metal can up, solder joints down.</p>
-<div class=pic>{back_svg()}</div>
-{do("Battery into the tray.", "Stick the antenna in the pocket inside the back. <b>Don't trim it.</b>", "Snap the antenna's plug onto the ESP.",
-    "Drop the plunger into the back, then slide in the switch board, button facing the plunger.",
-    "Slide the ESP up its rails, USB first. Fit the small stop screw below it.",
-    "Fold the spare antenna cable beside the ESP, on the buzzer side. Fold the other spare wire between the pot and the buzzer.",
-    "Close it like a book, hinged on the <b>buzzer side</b>. Nothing is pinched.",
-    "Hold it closed and try everything again, Wi-Fi and Bluetooth too. Then fit the four screws and the knob.")}
-<p style="margin-top:3mm"><b>To charge:</b> plug in USB with the power switch <b>on</b>.</p>
+<p><b>Turn the ESP over:</b> metal can up, solder joints down.</p>
+<div class=pl><div>{back_svg()}</div><div>{do("Battery into the tray.", "Antenna into its pocket. <b>Don't trim it.</b> Plug it into the ESP.",
+    "Plunger, then switch board, button down.",
+    "Slide the ESP up its rails, USB first, wires out of the bottom on both sides of the post. Stop screw (M2 x 5).",
+    "Fold the antenna cable beside the ESP, buzzer side. Fold other spare wire between the pot and buzzer.",
+    "Close like a book, hinged on the <b>buzzer side</b>. Pinch nothing.",
+    "Test again, with Wi-Fi and Bluetooth. Then four screws and the knob.")}
+<p><b>To charge:</b> USB in, power switch <b>on</b>.</p></div></div>
 </html>"""
 
 

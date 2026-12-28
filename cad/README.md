@@ -24,6 +24,22 @@ Outside 42.4 x 74 x 27.9 mm (the first version was 39 x 64 x 35 mm without a bac
 
 Print order:
 
+0. `stl/fit_test.stl` (from `fit_test.py`): one small piece per fit, about 23 min and 3 g. Same filament and settings as the
+   case. If a fit is off, change its value in `case.py`, rerun `case.py` and `fit_test.py`, and reprint just that piece.
+
+   | Piece | Try | Should be | Value: if tight / if loose |
+   |---|---|---|---|
+   | wide rails, 0.1 | XIAO, sliding in from the end | slides by hand, no rattle | `SLIDE` up / down |
+   | narrow rails, 0.1 | latch board, button towards the base | same | `SLIDE` up / down (`SLIDE_T` or `LAT_T` for its thickness) |
+   | flat corner 0.2 on corner 4.3 | close them, corners lined up | drops in without force | `BOSS_GAP` up / down |
+   | corner 4.3 | M2 nut into the slot, then M2 x 8 through the flat corner | nut slides in and doesn't spin | `NUT_AF` up / down |
+   | ring 6.2 | pot shaft, slot on the bar | pushes on, stays put | `KNOB_BORE` up / down |
+   | post .75 | M2 screw, by hand | cuts a thread and holds, no split | `TFT_PILOT` up / down |
+
+   Printed 2026-12-24: corner, nut, knob ring and M2 post good as they are. Both rails a little loose at 0.2 per side,
+   so `SLIDE` went to 0.1 and the thickness play (`SLIDE_T`) to 0.15; the new values are not printed yet.
+
+   With calipers: pot thread length (7 assumed) and buzzer diameter (12.0 assumed).
 1. `stl/print_plate_1.stl`: back, plunger, knob. About 36 min and 10 g (PETG, A1 mini, sliced estimate).
    Try these before plate 2: the XIAO slides up its rails, the latch slides in and the plunger clicks it, the antenna
    lies flat in its pocket, and the knob pushes onto the pot shaft.
@@ -38,7 +54,7 @@ Add a dab of glue to the nuts so they stay put.
 - 4 x M2 x 8 + nuts: case, from the back
 - 3 x M2 x 8 + nuts: TFT. The fourth, beside the pot, is M2 x 6 cutting into the front face (no nut:
   the pot is behind it)
-- 1 x M2 x 4 or x 5: stop below the XIAO
+- 1 x M2 x 5: stop below the XIAO. It bottoms out with the head across the board's edge: don't force it
 - YR-1006 latch, 15 x 15 mm
 
 ## Prepare
@@ -54,8 +70,9 @@ Add a dab of glue to the nuts so they stay put.
 - Wiring: battery -> latch IN, latch OUT -> XIAO BAT pads. Switch the latch on to charge.
   On the S3 Plus the BAT pads sit side by side at the end away from the USB, minus on the 5V side
   (the plain S3 differs).
+- Lay the wires flat under the XIAO and out past its bottom edge: it slides into its rails with them attached.
 - Solder the XIAO after the tray is in, and the battery last: order in `soldering.pdf`.
-- Wi-Fi / Bluetooth antenna: Seeed's film for the XIAO S3 (37.4 x 17.5 mm, 65 mm cable, sizes from the product page)
+- Wi-Fi / Bluetooth antenna: 40 x 20 mm film (measured; its 65 mm cable is from Seeed's product page)
   sticks uncut in the pocket inside the back. The spare cable folds beside the XIAO, on the buzzer side. The pot's
   metal is 2 mm away, so try the range with the case closed.
 
@@ -64,7 +81,8 @@ Add a dab of glue to the nuts so they stay put.
 1. Case nuts into the corner slots. TFT and buttons into front, then pot, then buzzer.
 2. Tilt the tray in under the top posts, then the battery.
 3. Back: stick in the antenna and snap its plug onto the XIAO. Drop in the plunger, slide the latch in from the left (switch towards the lid) and hold it with a
-   drop of glue. Slide the XIAO up its rails, USB first, and fit the stop screw.
+   drop of glue. Slide the XIAO up its rails, USB first, with its wires trailing out of
+   the bottom edge on both sides of the screw post, and fit the stop screw.
 4. Close with M2 x 8. Press on the knob.
 
 ## Walls and fits, original to now

@@ -45,11 +45,15 @@ def build_refs():
     for f in sorted(SRC.glob("Assembly 1 - Part *.step")):
         if "Part 1 (1)" not in f.name:
             xiao += import_step(str(f)).solids()
-    r["xiao"] = at((6.105, c.XI_BACK - 0.21, c.XI_TOP - 12.27), (0, 0, 1), (1, 0, 0), Compound(children=xiao))
+    r["xiao"] = at((6.105, c.XI_BACK - 0.23, c.XI_TOP - 12.27), (0, 0, 1), (1, 0, 0), Compound(children=xiao))
     # clipped header pins, 0.64 square
     q = 0.32
     r["xiao_pins"] = Compound(children=[c.box(x - q, x + q, c.XI_BACK, c.XI_BACK + c.STUB, z - q, z + q)
         for x in (-7.62, 7.62) for z in [c.XI_TOP - 10.53 + 2.54 * k for k in range(-3, 4)]])
+    # what rides along when the XIAO is slid in: solder on the stubs (1.8 blobs) and the wires under the board
+    r["xiao_solder"] = Compound(children=[c.ycyl(1.8, x, z, c.XI_BACK, c.XI_BACK + c.STUB)
+        for x in (-7.62, 7.62) for z in [c.XI_TOP - 10.53 + 2.54 * k for k in range(-3, 4)]])
+    r["xiao_wires"] = Compound(children=[s for w in [wiring.solids(only_lid=True) & c.box(-9, 9, 18, 23, 0.3, 20)] for s in w.solids()])
     r["tft_pins"] = Compound(children=[c.box(x - q, x + q, c.Y_TFT, c.Y_TFT + c.STUB, 19.16 - q, 19.16 + q)
         for x in [-8.89 + 2.54 * k for k in range(8)]])
     x1, y0, z = c.LAT_X1, c.LAT_Y0, c.PL_Z
@@ -76,8 +80,8 @@ def build_refs():
     r["tft_screws"] = Compound(children=[s for x, z in c.TFT_HOLES for s in (
         (c.ycyl(1.7, x, z, -3, 3), c.ycyl(3.8, x, z, -4.4, -3)) if (x, z) == c.TFT_PILOT_HOLE else
         (c.ycyl(2.0, x, z, -3, 5), c.ycyl(3.8, x, z, -4.4, -3), c.ycyl(4.6, x, z, 2.8, 4.4)))])
-    y = c.XI_BACK + 0.2
-    r["stop_screw"] = Compound(children=[c.ycyl(3.8, 0, c.STOP_Z, y - 1.4, y), c.ycyl(1.6, 0, c.STOP_Z, y, y + 4)])
+    y = c.XI_BACK - 0.1                       # bottoms out in its hole with the head across the board's edge
+    r["stop_screw"] = Compound(children=[c.ycyl(3.8, 0, c.STOP_Z, y - 1.4, y), c.ycyl(1.6, 0, c.STOP_Z, y, y + 5)])
     return r
 
 
@@ -155,9 +159,10 @@ if __name__ == "__main__":
         refs[n].volume for n in ("tft_board", "tft_glass", "pot", "buzzer", "xiao", "latch", "battery"))
     box_v = 2 * c.X * (c.Z1 - c.Z0) * (c.Y_BACK - c.Y_FACE)
     print(f"free space inside: about {(box_v - solid) / 1000:.0f} cm3")
-    names = [n for n in list(parts) + list(refs) if n != "wires_lid"]
+    names = [n for n in list(parts) + list(refs) if n not in ("wires_lid", "xiao_wires", "xiao_solder")]
     jobs = [("hit", "sanity", "front", "front", None)]
     jobs += [("hit", "static", a, b, None) for i, a in enumerate(names) for b in names[i + 1:]]
+    jobs += [("hit", "static", m, f, None) for m in ("xiao_solder", "xiao_wires") for f in ("back", "stop_screw")]
     jobs += [("dist", "gap", a, b, None) for a, b in [
         ("xiao", "pot"), ("xiao", "buzzer"), ("xiao", "battery"), ("xiao", "tray"), ("battery", "pot"),
         ("battery", "case_screws"), ("battery", "tft_screws"), ("battery", "front"), ("battery", "back"),
@@ -179,7 +184,8 @@ if __name__ == "__main__":
                  for f in ("front", "pot", "buzzer", "battery", "tray")]
     # XIAO slid into BACK, before the stop screw
     jobs += [("hit", f"slide dz=-{dz}", "xiao", "back", (0, 0, -dz)) for dz in (0.2, 1, 3, 6, 10, 15, 20)]
-    jobs += [("hit", f"slide dz=-{dz}", "ant_plug", "back", (0, 0, -dz)) for dz in (0.2, 1, 3, 6, 10, 15, 20)]
+    jobs += [("hit", f"slide dz=-{dz}", m, "back", (0, 0, -dz))
+             for m in ("ant_plug", "xiao_solder", "xiao_wires") for dz in (0.2, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20)]
     jobs += [("hit", f"slide dx=-{dx}", "latch", "back", (-dx, 0, 0)) for dx in (0.2, 1, 3, 6, 10, 14)]
     jobs += [("hit", "pressed", "plunger", f, (0, -0.45, 0)) for f in ("back", "front")]
     # pot pushed out through its hole, before the buzzer
