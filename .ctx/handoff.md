@@ -1,22 +1,24 @@
 # Handoff
-_Updated 2026-12-29 22:36 · claude 5ea090bd · host cachyos · branch main_
+_Updated 2026-12-29 22:54 · claude 5ea090bd · host cachyos · branch main_
 
 ## Status
-The soldering sheet is now one page (pad and leg drawings, one wire table) and was sent to the printer; earlier printouts are
-out of date. Wiring and case are unchanged since the last commit. No print of plate 1 or 2 has been reported yet.
+The pot's outer legs are now the 3V3 and ground bus, so every XIAO pin and latch pad gets one wire. The one-page sheet was
+updated and sent to the printer; earlier printouts are out of date. The case did not change. No print of plate 1 or 2 has been
+reported yet.
 
 ## Verify
-`~/.local/venvs/cad/bin/python cad/soldering.py`: writes one page; its check that every modelled wire is listed once, on the
-right pad, passes (run this session).
+`~/.local/venvs/cad/bin/python cad/refs.py`: exit 0, 0 of 21 wires overlapping; known harmless overlaps, the battery + wire
+brushing the stop rib while the XIAO slides in, and a ground wire touching the pot leg it is soldered to (run this session).
 
 ## Done
-- `cad/soldering.py` rewritten for the short sheet. The order rules it no longer shows are in `cad/README.md`, under Prepare.
+- Bus wiring in `cad/wiring.py`; which wires share a joint is in `cad/README.md`, under Prepare.
+- Corrected there: the tray can go in after the XIAO is soldered, so all but the battery can be done on the bench.
 
 ## Next steps
 1. Print plate 1 and try the fits listed in `cad/README.md`, then print plate 2.
 
 ## Key files
-- `cad/soldering.py`, `cad/wiring.py`, `cad/case.py`, `cad/README.md`
+- `cad/wiring.py`, `cad/soldering.py`, `cad/case.py`, `cad/README.md`
 
 ## Open questions
 - Which side START is on: the sheet assumes right. It can be swapped in code.
@@ -26,5 +28,5 @@ right pad, passes (run this session).
 <!-- ctx:sessions -->
 ## Sessions since last handoff
 Ran on host `cachyos`. Their transcripts exist only on that machine: elsewhere, this summary is all there is, so don't search for them.
-- 2026-12-29 22:36 · claude `5ea090bd` (this session; summarized above) · Tomagotchi enclosure with XIAO S3
+- 2026-12-29 22:54 · claude `5ea090bd` (this session; summarized above) · Tomagotchi enclosure with XIAO S3
 <!-- /ctx:sessions -->

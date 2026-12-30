@@ -38,16 +38,24 @@ YA, YB, YC = 14.7, 16.0, 17.3  # planes behind the battery, below the XIAO
 YT = 17.6                      # TFT leads turn sideways here
 YR = 20.9                      # leads past the buzzer, along the lid
 zl, zb, zz, yp = c.POT_Z + 14.24, c.BTN[0][1], c.BUZ_Z, c.POT_Y    # pot lugs, button tabs, buzzer
-# --- TFT: 8-way ribbon, flat behind the board, under the tray, then split four and four ---
-tft = [("GND", 1, "GND", 1, L2, 0), ("VCC", 1, "3V3", 2, L2, 2), ("SCL", 1, "D8", 3, L1, 4),
+# --- TFT: ribbon flat behind the board, under the tray. Signals go on to the XIAO, power to the pot ---
+tft = [None, None, ("SCL", 1, "D8", 3, L1, 4),
        ("SDA", 1, "D10", 3, L2, 6), ("RES", -1, "D6", 4, L1, 3), ("DC", -1, "D4", 3, L1, 5),
        ("CS", -1, "D5", 4, L2, 7)]
-for k, (n, side, p, col, layer, row) in enumerate(tft):
+for k, t in enumerate(tft):
+    if t is None:
+        continue
+    n, side, p, col, layer, row = t
     xh, xr, z = -8.89 + 2.54 * k, PITCH * (k - 3.5), -8.0 - 1.3 * row
     W[f"tft_{n}"] = [(xh, YF, 18.2), (xh, YF, 15), (xr, YF, 6), (xr, YF, z), (xr, YT, z)] + \
         pin(side, p, col, layer, z, YT)
-# backlight always on: a jumper across the screen's own pins, so 3V3 on the ESP gets two wires, not three
+# backlight always on: a jumper across the screen's own pins, no wire of its own
 W["tft_BLK"] = [(8.89, YF, 18.2), (8.89, YF + 1.2, 18.2), (-6.35, YF + 1.2, 18.2), (-6.35, YF, 18.2)]
+# the pot's outer legs are the 3V3 and ground bus: one lead each to the XIAO
+W["tft_GND"] = [(-8.89, YF, 18.2), (-8.89, YF, 15), (-3.5 * PITCH, YF, 6), (-3.5 * PITCH, YF, -8), (-3.5 * PITCH, YF + 1.2, -8),
+                (11.4, YF + 1.2, -8), (11.4, yp + 5, -8), (9.4, yp + 5, -8), (10.0, yp + 5, zl)]
+W["tft_VCC"] = [(-6.35, YF, 18.2), (-6.35, YF, 15), (-2.5 * PITCH, YF, 6), (-2.5 * PITCH, YF, -9.3), (-2.5 * PITCH, YF + 1.2, -9.3),
+                (10.0, YF + 1.2, -9.3), (10.0, yp - 5, zl)]
 # --- pot: over the ribbon, between the tray and the lid ---
 W["pot_3V3"] = [(10.0, yp - 5, zl), (8.8, yp - 5, zl), (8.6, yp - 5, zl - 1.4), (8.6, YB, zl - 1.4), (8.6, YB, -5.2)] + \
     pin(1, "3V3", 2, L1, -5.2, YB)
@@ -57,9 +65,9 @@ W["pot_wiper"] = [(10.0, yp, zl), (7.2, yp, zl), (7.2, YA, zl), (7.2, YA, -2.4)]
 W["buzzer"] = [(-5.5, yp - 0.6, zz + 2.6), (-5.3, 12.6, zz + 0.9), (4.4, 12.6, zz + 0.9), (4.4, 12.6, -17)] + pin(1, "D7", 4, L1, -17, 12.6)     # over the pot body
 W["button_left"] = [(-6.85, 12.6, zb), (-2.5, 14.3, zb), (-2.5, 14.3, zz - 0.5)] + pin(-1, "D3", 3, L2, zz - 0.5, 14.3)
 W["button_right"] = [(6.85, 12.6, zb), (3.5, 12.9, zb), (3.5, 12.9, zz - 1.9)] + pin(-1, "D0", 2, L2, zz - 1.9, 12.9)
-# --- ground chain: latch OUT- to both buttons and the buzzer ---
+# --- ground chain: pot to buzzer to both buttons ---
 zp, yl = c.PL_Z, c.LAT_Y0 + 0.85
-W["gnd_a"] = [(-12.7, yl - 1.3, zp - 5.8), (-12.7, 12.6, zp - 5.8), (-11.5, 12.6, zb)]
+W["gnd_a"] = [(-5.5, yp - 0.6, zz - 4.5), (-5.5, 15.6, zz - 4.5), (4.5, 15.6, zz - 4.5), (4.5, 15.6, -11.2), (10.0, yp + 5, zl)]
 W["gnd_b"] = [(-11.5, 11.2, zb), (-11.5, 11.2, zb - 3.4), (11.5, 11.2, zb - 3.4), (11.5, 11.2, zb)]
 W["gnd_c"] = [(-5.5, yp - 0.6, zz - 4.5), (-5.5, 14.4, zz - 7.6), (-11.5, 14.4, zz - 7.6), (-11.5, 13.4, zb)]
 # --- power: battery to latch IN, latch OUT+ (out_a) and OUT- (out_b) to the BAT pads ---
@@ -73,7 +81,7 @@ W["out_b"] = [(-12.7, yl, zp - 3.8), (-17.05, YR, zp - 3.8), (-17.05, YR, -9.0),
               (-9.5, YC, -4.0), (-COL[0], YC, -4.0), (-COL[0], L1, -4.0), (-COL[0], L1, BAT_PADS[1] - 0.9), (1, YP, BAT_PADS[1] - 0.9)]
 
 # same net: these may touch
-SAME = [{"tft_VCC", "pot_3V3", "tft_BLK"}, {"tft_GND", "pot_GND"}, {"gnd_a", "gnd_b", "gnd_c"}]
+SAME = [{"tft_VCC", "pot_3V3", "tft_BLK"}, {"tft_GND", "pot_GND", "gnd_a", "gnd_b", "gnd_c"}]
 # spare length from cut_list() folds up between the pot and the buzzer
 SLACK = (-3.6, 4.8, 3.3, 12.0, -32.0, -19.0)
 
@@ -107,7 +115,7 @@ def wire_gaps():
     return sorted(out)
 
 
-LID_ONLY, FRONT_ONLY = ("out_a", "out_b"), ("gnd_b", "gnd_c", "tft_BLK")
+LID_ONLY, FRONT_ONLY = ("out_a", "out_b"), ("gnd_a", "gnd_b", "gnd_c", "tft_BLK", "tft_VCC", "tft_GND")
 END, SPARE = 3, 6              # stripped at each end; extra for hand soldering
 
 
@@ -124,10 +132,9 @@ def cut_list():
     for n, pts in W.items():
         extra = 0.0
         if n not in LID_ONLY + FRONT_ONLY:
-            p = pts[::-1] if n == "gnd_a" else pts
-            i = max([k for k, q in enumerate(p[:-1]) if q[1] <= YT + 0.01] or [0])
-            x, y, z = p[-1]
-            extra = max(0.0, dist(p[i], (-2 * c.X - x, 2 * c.Y_SEAM - y, z)) - length(p[i:]))
+            i = max([k for k, q in enumerate(pts[:-1]) if q[1] <= YT + 0.01] or [0])
+            x, y, z = pts[-1]
+            extra = max(0.0, dist(pts[i], (-2 * c.X - x, 2 * c.Y_SEAM - y, z)) - length(pts[i:]))
         out[n] = (length(pts), extra, 5 * ceil((length(pts) + extra + 2 * END + SPARE) / 5))
     return out
 

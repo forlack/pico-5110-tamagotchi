@@ -11,24 +11,24 @@ CUT = {n: v[2] for n, v in w.cut_list().items()}
 M = "&#8722;"
 
 # wire, from, to an ESP pad, name on the drawing
-ESP = [("tft_GND", "Screen GND", "GND", "Screen GND"), ("tft_VCC", "Screen VCC", "3V3", "Screen VCC"),
-       ("tft_SCL", "Screen SCL", "D8", "Screen SCL"), ("tft_SDA", "Screen SDA", "D10", "Screen SDA"),
+ESP = [("tft_SCL", "Screen SCL", "D8", "Screen SCL"), ("tft_SDA", "Screen SDA", "D10", "Screen SDA"),
        ("tft_RES", "Screen RES", "D6", "Screen RES"), ("tft_DC", "Screen DC", "D4", "Screen DC"),
        ("tft_CS", "Screen CS", "D5", "Screen CS"),
-       ("pot_3V3", "Pot, 3V3 leg", "3V3", "Pot"), ("pot_wiper", "Pot, middle leg (D1)", "D1", "Pot middle"),
-       ("pot_GND", "Pot, GND leg", "GND", "Pot"), ("buzzer", "Buzzer +", "D7", "Buzzer +"),
+       ("pot_3V3", "Pot, 3V3 leg", "3V3", "Pot 3V3"), ("pot_wiper", "Pot, middle leg (D1)", "D1", "Pot middle"),
+       ("pot_GND", "Pot, GND leg", "GND", "Pot GND"), ("buzzer", "Buzzer +", "D7", "Buzzer +"),
        ("button_right", "START button (right), D0 leg", "D0", "START"),
        ("button_left", "SELECT button (left), D3 leg", "D3", "SELECT")]
 # wire, from, to
 OTHER = [("gnd_b", "START button, GND leg", "SELECT button, GND leg"), ("gnd_c", f"Buzzer {M}", "SELECT button, GND leg"),
-         ("gnd_a", "SELECT button, GND leg", f"Switch OUT {M}"), ("out_a", "Switch OUT +", "ESP BAT +"),
+         ("gnd_a", f"Buzzer {M}", "Pot, GND leg"), ("out_a", "Switch OUT +", "ESP BAT +"),
          ("out_b", f"Switch OUT {M}", f"ESP BAT {M}"), ("bat_b", f"Battery {M}", f"Switch IN {M}"), ("bat_a", "Battery +", "Switch IN +")]
-JUMPER = ("tft_BLK", "Screen BLK", "Screen VCC")
+# the pot's outer legs are the 3V3 and ground bus
+SCREEN = [("tft_GND", "Screen GND", "Pot, GND leg"), ("tft_VCC", "Screen VCC", "Pot, 3V3 leg"), ("tft_BLK", "Screen BLK", "Screen VCC")]
 
 
 def rows():
     r = [(n, a, f"ESP {pad}") for n, a, pad, _ in ESP]
-    return r[:7] + [JUMPER] + r[7:] + OTHER
+    return SCREEN + r + OTHER
 
 
 def check():
@@ -84,7 +84,7 @@ def switch_svg():
     for y, name, to in ((40, f"IN {M}", f"Battery {M}"), (64, "IN +", "Battery +"), (96, "OUT +", "ESP BAT +"),
                         (120, f"OUT {M}", f"ESP BAT {M}")):
         s += [shape("circle", cx=121, cy=y, r=5), txt(111, y + 4, name, "end", 10), txt(140, y + 4, to, "start")]
-    s += [txt(140, 138, "SELECT GND", "start"), txt(110, 154, "Match the names printed on the board", size=10, bold=False)]
+    s += [txt(110, 154, "Match the names printed on the board", size=10, bold=False)]
     return '<svg viewBox="0 0 226 160" width="66mm">' + "".join(s) + "</svg>"
 
 
