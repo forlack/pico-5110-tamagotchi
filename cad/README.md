@@ -7,7 +7,8 @@ Outside 42.4 x 74 x 27.9 mm (the first version was 39 x 64 x 35 mm without a bac
 - `refs.py` places the bought parts from `original/` (the Onshape STEP export, not in git) and runs
   the clearance and assembly checks: `~/.local/venvs/cad/bin/python refs.py`
 - `wiring.py` holds the wire routes; run it alone for the wire-to-wire check and cut lengths
-- `soldering.pdf` is the sheet to print: connections, cut lengths and order. `soldering.py` makes it from `wiring.py`
+- `soldering.pdf` is the one-page sheet to print, made by `soldering.py` from `wiring.py`: pads and legs drawn, then every wire
+  (from, to, cut length, color blank). Keep it that short: a two-page step-by-step guide was confusing to work from
 - `case.scad` is the viewer: `QT_QPA_PLATFORM=xcb openscad case.scad`, views in the Customizer
 
 ## Printed parts (no supports)
@@ -74,7 +75,7 @@ Add a dab of glue to the nuts so they stay put.
   On the S3 Plus the BAT pads sit side by side at the end away from the USB, minus on the 5V side
   (the plain S3 differs).
 - Lay the wires flat under the XIAO and out past its bottom edge: it slides into its rails with them attached.
-- Solder the XIAO after the tray is in, and the battery last: order in `soldering.pdf`.
+- Solder the XIAO after the tray is in (the tray can't go in afterwards). Test on USB, then solder the battery last, one wire at a time.
 - Wi-Fi / Bluetooth antenna: 40 x 20 mm film (measured; its 65 mm cable is from Seeed's product page)
   sticks uncut in the pocket inside the back. The spare cable folds beside the XIAO, on the buzzer side. The pot's
   metal is 2 mm away, so try the range with the case closed.

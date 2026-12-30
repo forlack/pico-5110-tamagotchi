@@ -1,307 +1,120 @@
-"""Printable soldering sheet: connections and cut lengths in working order, straight from wiring.py.
+"""One-page wire list: the ESP's pads and every wire's ends and cut length, straight from wiring.py.
   ~/.local/venvs/cad/bin/python soldering.py     (writes soldering.pdf, Letter; needs chromium)
 """
 import subprocess
 import tempfile
 from pathlib import Path
 
-import case as c
 import wiring as w
 
-GPIO = dict(D0=1, D1=2, D2=3, D3=4, D4=5, D5=6, D6=43, D7=44, D8=7, D9=8, D10=9)
 CUT = {n: v[2] for n, v in w.cut_list().items()}
-RIBBON = max(v for n, v in CUT.items() if n.startswith("tft_") and n != "tft_BLK")
+M = "&#8722;"
 
-# tag, wire, part, leg, pad. Tags follow the order they go on the ESP: the layer nearest the board first
-ESP = [("1", "pot_3V3", "Pot", "outer leg nearest the screen", "3V3"), ("2", "tft_VCC", "Screen", "VCC", "3V3"),
-       ("3", "pot_GND", "Pot", "outer leg nearest the back", "GND"), ("4", "tft_GND", "Screen", "GND", "GND"),
-       ("5", "tft_SCL", "Screen", "SCL", "D8"), ("6", "buzzer", "Buzzer", "+", "D7"), ("7", "tft_RES", "Screen", "RES", "D6"),
-       ("8", "tft_DC", "Screen", "DC", "D4"), ("9", "pot_wiper", "Pot", "middle leg", "D1"),
-       ("10", "tft_SDA", "Screen", "SDA", "D10"), ("11", "tft_CS", "Screen", "CS", "D5"),
-       ("12", "button_left", "SELECT button (left)", "inner leg", "D3"),
-       ("13", "button_right", "START button (right)", "inner leg", "D0")]
-JUMPER = "tft_BLK"             # on the screen itself, BLK to VCC
-POWER = {"A": "gnd_b", "B": "gnd_c", "C": "gnd_a", "D": "out_a", "E": "out_b", "F": "bat_b", "G": "bat_a"}
-MINUS = "&#8722;"
+# wire, from, to an ESP pad, name on the drawing
+ESP = [("tft_GND", "Screen GND", "GND", "Screen GND"), ("tft_VCC", "Screen VCC", "3V3", "Screen VCC"),
+       ("tft_SCL", "Screen SCL", "D8", "Screen SCL"), ("tft_SDA", "Screen SDA", "D10", "Screen SDA"),
+       ("tft_RES", "Screen RES", "D6", "Screen RES"), ("tft_DC", "Screen DC", "D4", "Screen DC"),
+       ("tft_CS", "Screen CS", "D5", "Screen CS"),
+       ("pot_3V3", "Pot, 3V3 leg", "3V3", "Pot"), ("pot_wiper", "Pot, middle leg (D1)", "D1", "Pot middle"),
+       ("pot_GND", "Pot, GND leg", "GND", "Pot"), ("buzzer", "Buzzer +", "D7", "Buzzer +"),
+       ("button_right", "START button (right), D0 leg", "D0", "START"),
+       ("button_left", "SELECT button (left), D3 leg", "D3", "SELECT")]
+# wire, from, to
+OTHER = [("gnd_b", "START button, GND leg", "SELECT button, GND leg"), ("gnd_c", f"Buzzer {M}", "SELECT button, GND leg"),
+         ("gnd_a", "SELECT button, GND leg", f"Switch OUT {M}"), ("out_a", "Switch OUT +", "ESP BAT +"),
+         ("out_b", f"Switch OUT {M}", f"ESP BAT {M}"), ("bat_b", f"Battery {M}", f"Switch IN {M}"), ("bat_a", "Battery +", "Switch IN +")]
+JUMPER = ("tft_BLK", "Screen BLK", "Screen VCC")
+
+
+def rows():
+    r = [(n, a, f"ESP {pad}") for n, a, pad, _ in ESP]
+    return r[:7] + [JUMPER] + r[7:] + OTHER
 
 
 def check():
     """The sheet must use every modelled wire once, on the pad the model uses."""
-    assert sorted([x[1] for x in ESP] + list(POWER.values()) + [JUMPER]) == sorted(w.W)
+    assert sorted(r[0] for r in rows()) == sorted(w.W)
     z = {**w.LEFT, **w.RIGHT}
-    for _, n, _, _, pad in ESP:
+    for n, _, pad, _ in ESP:
         x, _, zz = w.W[n][-1]
         assert abs(zz - z[pad]) < 1e-6 and (x > 0) == (pad in w.RIGHT), n
-    gp = [x[4] for x in ESP if x[4] in GPIO]
-    assert len(gp) == len(set(gp))
-    assert next(x[4] for x in ESP if x[1] == "pot_wiper") not in ("D6", "D7")     # needs ADC1
-
-
-def table(head, rows):
-    h = "".join(f"<th{' class=n' if x.endswith("mm") else ''}>{x}</th>" for x in head)
-    r = "".join("<tr><td class=box></td>" + "".join(
-        f"<td{' class=n' if x.endswith("mm") else ''}>{v}</td>" for x, v in zip(head, row)) + "</tr>" for row in rows)
-    return f"<table><tr><th></th>{h}</tr>{r}</table>"
-
-
-def tag(t):
-    return f"<span class=tag>{t}</span>"
-
-
-def cut(k):
-    return CUT[POWER[k]]
-
-
-def bench_rows(part):
-    return [(tag(t), f"{p}, <b>{leg}</b>", CUT[n]) for t, n, p, leg, _ in ESP if part in p]
-
-
-def esp_rows():
-    out = []
-    for t, n, p, leg, pad in ESP:
-        to = f"<b>{pad}</b>" + (f" &nbsp;(GPIO {GPIO[pad]})" if pad in GPIO else "")
-        p2 = leg.replace("outer leg", "leg")
-        who = p.split(" (")[0] if "button" in p else f"{p}, {p2}"
-        note = {"1": "1 + 2", "2": "together", "3": "3 + 4", "4": "together"}.get(t, "")
-        out.append((tag(t), who, f"<span class=nw>ESP {to}</span>", CUT[n] if p == "Screen" else "&ndash;", note))
-    return out
-
-
-def do(*items):
-    return "<ul class=do>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>"
 
 
 def xiao_svg():
-    """Underside, USB up: the 5V side is on the left. Numbers are the wire tags."""
+    """Underside, USB up: the 5V side is on the left."""
     use = {}
-    for t, _, _, _, p in ESP:
-        use.setdefault(p, []).append(t)
+    for _, _, pad, name in ESP:
+        use.setdefault(pad, []).append(name)
     left = ["5V", "GND", "3V3", "D10", "D9", "D8", "D7"]
     right = ["D0", "D1", "D2", "D3", "D4", "D5", "D6"]
-    s = ['<svg viewBox="0 0 400 250" width="100%">',
-         '<rect x="110" y="20" width="180" height="222" rx="16" fill="#eee" stroke="#000" stroke-width="1.5"/>',
-         '<rect x="155" y="4" width="90" height="34" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>',
-         '<text x="200" y="25" text-anchor="middle" font-size="11">USB-C</text>',
-         '<text x="200" y="66" text-anchor="middle" font-size="13" font-weight="700">UNDERSIDE</text>']
+    s = ['<svg viewBox="0 0 440 250" width="112mm">',
+         '<rect x="130" y="20" width="180" height="222" rx="16" fill="#eee" stroke="#000" stroke-width="1.5"/>',
+         '<rect x="175" y="4" width="90" height="34" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>',
+         '<text x="220" y="25" text-anchor="middle" font-size="11">USB-C</text>',
+         '<text x="220" y="70" text-anchor="middle" font-size="13" font-weight="700">UNDERSIDE</text>']
     for i in range(7):
         y = 56 + 27 * i
-        for pad, x, tx, a, ox, oa in ((left[i], 120, 132, "start", 102, "end"), (right[i], 280, 268, "end", 298, "start")):
+        for pad, x, tx, a, ox, oa in ((left[i], 140, 152, "start", 122, "end"), (right[i], 300, 288, "end", 318, "start")):
             s.append(f'<circle cx="{x}" cy="{y}" r="6" fill="#fff" stroke="#000" stroke-width="1.5"/>')
             s.append(f'<text x="{tx}" y="{y + 4}" text-anchor="{a}" font-size="12" font-weight="700">{pad}</text>')
-            t = ("wires " if len(use.get(pad, [])) > 1 else "wire ") + " + ".join(use[pad]) if pad in use else "leave empty"
-            s.append(f'<text x="{ox}" y="{y + 5}" text-anchor="{oa}" font-size="13" {"font-weight=\'700\'" if pad in use else "fill=\'#666\'"}>{t}</text>')
-    s.append('<text x="200" y="152" text-anchor="middle" font-size="12" font-weight="700">BAT</text>')
-    for x, sign, t in ((184, MINUS, "E"), (216, "+", "D")):
+            style = 'font-weight="700"' if pad in use else 'fill="#666"'
+            s.append(f'<text x="{ox}" y="{y + 5}" text-anchor="{oa}" font-size="13" {style}>{" + ".join(use.get(pad, ["empty"]))}</text>')
+    s.append('<text x="220" y="136" text-anchor="middle" font-size="12" font-weight="700">BAT</text>')
+    for x, sign in ((200, M), (240, "+")):
         dark = sign == "+"
-        s.append(f'<rect x="{x - 10}" y="158" width="20" height="34" rx="3" fill="{"#000" if dark else "#fff"}" stroke="#000" stroke-width="1.5"/>')
-        s.append(f'<text x="{x}" y="180" text-anchor="middle" font-size="16" font-weight="700" fill="{"#fff" if dark else "#000"}">{sign}</text>')
-        s.append(f'<text x="{x}" y="208" text-anchor="middle" font-size="13" font-weight="700">{t}</text>')
+        s.append(f'<rect x="{x - 10}" y="142" width="20" height="34" rx="3" fill="{"#000" if dark else "#fff"}" stroke="#000" stroke-width="1.5"/>')
+        s.append(f'<text x="{x}" y="164" text-anchor="middle" font-size="16" font-weight="700" fill="{"#fff" if dark else "#000"}">{sign}</text>')
+        s.append(f'<text x="{x}" y="192" text-anchor="middle" font-size="11" font-weight="700">Switch</text>')
+        s.append(f'<text x="{x}" y="206" text-anchor="middle" font-size="11" font-weight="700">OUT {sign}</text>')
     return "".join(s) + "</svg>"
 
 
-class Draw:
-    """Outline drawing in case millimetres. flip: seen from the back, so +x is on the left."""
-
-    def __init__(self, x0, x1, z0, z1, flip=False):
-        self.x0, self.x1, self.z0, self.z1, self.k, self.s = x0, x1, z0, z1, -1 if flip else 1, []
-
-    def rect(self, x0, x1, z0, z1, fill="#fff", rx=0.0, dash=False, lw=0.35):
-        a, b = sorted((self.k * x0, self.k * x1))
-        d = ' stroke-dasharray="1.4 1"' if dash else ""
-        self.s.append(f'<rect x="{a}" y="{-z1}" width="{b - a}" height="{z1 - z0}" rx="{rx}" fill="{fill}" stroke="#000" stroke-width="{lw}"{d}/>')
-
-    def circ(self, x, z, d, fill="#fff", dash=False):
-        q = ' stroke-dasharray="1.2 .9"' if dash else ""
-        self.s.append(f'<circle cx="{self.k * x}" cy="{-z}" r="{d / 2}" fill="{fill}" stroke="#000" stroke-width=".35"{q}/>')
-
-    def line(self, *pts, lw=0.35, dash=False):
-        q = ' stroke-dasharray="1.4 1"' if dash else ""
-        self.s.append(f'<polyline points="{" ".join(f"{self.k * x},{-z}" for x, z in pts)}" fill="none" stroke="#000" stroke-width="{lw}"{q}/>')
-
-    def text(self, x, z, t, size=2.6, bold=False, anchor="middle", fill="#000"):
-        self.s.append(f'<text x="{self.k * x}" y="{-z + size * .35}" font-size="{size}" text-anchor="{anchor}" fill="{fill}"{" font-weight=\'700\'" if bold else ""}>{t}</text>')
-
-    def note(self, side, z, x_to, z_to, t):
-        """Label outside the drawing, side -1 left or 1 right as printed, with a line to the part."""
-        x = self.k * side * (c.X + 3)
-        self.line((x, z), (x_to, z_to), lw=0.25)
-        self.circ(x_to, z_to, 0.9, "#000")
-        for i, row in enumerate(t.split("|")):
-            self.text(x + self.k * side * 0.8, z - 3.1 * i, row, 2.6, i == 0, "start" if side > 0 else "end")
-
-    def svg(self):
-        return (f'<svg viewBox="{self.x0} {-self.z1} {self.x1 - self.x0} {self.z1 - self.z0}" width="100%">' + "".join(self.s) + "</svg>")
+def txt(x, y, t, anchor="middle", size=12, bold=True):
+    return f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}"{" font-weight=\'700\'" if bold else ""}>{t}</text>'
 
 
-def front_svg():
-    """Front half lying on its face: inside view, so left and right swap."""
-    d = Draw(-50, 50, c.Z0 - 1, c.Z1 + 4, flip=True)
-    d.rect(-c.X, c.X, c.Z0, c.Z1, "#ddd", 1.5)
-    d.rect(-c.XI, c.XI, c.ZI0, c.ZI1, "#fff")
-    d.rect(-4.8, 4.8, c.ZI1, c.Z1, "#fff")                          # USB slot
-    d.rect(-16.1, 16.1, -23.1, 20.6, "#eee")                        # screen board
-    for k in range(8):
-        x = -8.89 + 2.54 * k
-        d.circ(x, 19.16, 1.3, "#000")
-        d.line((x, 18.4), (w.PITCH * (k - 3.5), 9), (w.PITCH * (k - 3.5), -7), lw=0.5)
-    d.rect(-c.TRAY_X, c.TRAY_X, c.TRAY_Z0, c.TRAY_Z1, "none", 1, dash=True, lw=0.5)
-    d.text(0, -12, "SCREEN", 2.8, True)
-    d.rect(5.3, c.X_POT, c.POT_Z - 8.5, c.POT_Z + 8.5, "#ccc")
-    d.rect(c.X_POT, c.X + 2, c.POT_Z - 3, c.POT_Z + 3, "#ccc")
-    d.rect(8.6, 11.4, c.POT_Z + 8.5, c.POT_Z + 15.5, "#fff")
-    d.text(9.8, c.POT_Z, "POT", 2.8, True)
-    d.rect(-c.XI, -c.XI + 8, c.BUZ_Z - 6, c.BUZ_Z + 6, "#ccc")
-    for z in (2.6, -4.5):
-        d.rect(-c.XI + 8, -4.2, c.BUZ_Z + z - .4, c.BUZ_Z + z + .4, "#000")
-    d.text(-14.2, c.BUZ_Z, "BUZZ", 2.4, True)
-    for x, z in c.BTN:
-        d.circ(x, z, 9.5, "#ccc")
-        for o in (-2.35, 2.35):
-            d.rect(x + o - .35, x + o + .35, z - 1.5, z + 1.5, "#000")
-    d.text(0, 23, "USB", 2.4)
-    d.note(-1, 19, 8.89, 19.16, "Screen pins|at the top")
-    d.note(1, 8, -c.TRAY_X, 5, "Battery tray|(dashed), over|the ribbon")
-    d.note(-1, -6, 10, c.POT_Z + 14, "Pot legs|point up at|the screen")
-    d.note(-1, -20, c.X + 1, c.POT_Z + 1, "Shaft out|this side")
-    d.note(1, -16, -5, c.BUZ_Z + 2.6, "Buzzer legs|point to|the middle")
-    y = c.BTN[0][1]
-    d.note(1, -36, -10.5, y + 3, "SELECT button|wire 12 on the leg|nearer the middle")
-    d.note(-1, -36, 10.5, y + 3, "START button|wire 13 on the leg|nearer the middle")
-    return d.svg()
-
-
-def back_svg():
-    """Back cover lying outside down: inside view, buzzer side on the left."""
-    d = Draw(-50, 50, c.Z0 - 1, c.Z1 + 4)
-    d.rect(-c.X, c.X, c.Z0, c.Z1, "#ddd", 1.5)
-    for sx in (-1, 1):
-        d.rect(*sorted((sx * 8.4, sx * 11)), 1, 19.5, "#fff")
-    x = c.XI_W / 2
-    d.rect(-x, x, c.XI_BOT, c.XI_TOP, "#fff", 1.5)
-    d.rect(-6.6, 6.6, 4, 14, "#bbb", .5)
-    d.rect(-4.5, 4.5, 14.5, c.XI_TOP + 1.6, "#eee", 1)
-    d.text(0, 18.5, "USB-C", 2.2, True)
-    d.text(0, 10.6, "ESP", 3, True)
-    d.text(0, 7, "metal can up", 2)
-    d.rect(-6.3, -3.1, .2, 3.4, "#000")
-    d.circ(0, c.STOP_Z, 3.8, "#999")
-    w_, h, _ = c.ANT
-    d.rect(-w_ / 2, w_ / 2, c.ANT_Z - h / 2, c.ANT_Z + h / 2, "#fff")
-    d.line((-4.7, .2), (-4.7, -1), (-13, -1), (-13, 8), (-14.5, 8), (-14.5, -2), (-8, -3), (-8, -12), lw=0.8)
-    d.text(3, c.ANT_Z, "ANTENNA", 3, True)
-    d.rect(c.LAT_X1 - c.LAT, c.LAT_X1, c.PL_Z - c.LAT / 2, c.PL_Z + c.LAT / 2, "#fff")
-    d.circ(c.PL_X, c.PL_Z, 9, "none", dash=True)
-    for z in (5.6, 3.6, -1.6, -3.8):
-        d.circ(-10.9, c.PL_Z + z, 1.3, "#000")
-    d.text(-4.6, c.PL_Z + 5.6, "SWITCH", 2.2, True)
-    d.text(-4.6, c.PL_Z - 6, "BOARD", 2.2, True)
-    d.note(1, 20, 4, c.XI_TOP + .8, "USB at the top")
-    d.note(1, 10, 8, 9, "Solder joints|face DOWN,|to the cover")
-    d.note(1, -4, 1.2, c.STOP_Z, "Stop screw")
-    d.note(-1, 13, -5.4, 2.2, "Antenna plug")
-    d.note(-1, 4, -14.5, 3, "Spare cable")
-    d.note(1, -34, c.PL_X + 2, c.PL_Z, "Button faces|DOWN, into|the plunger")
-    d.note(-1, -31, -10.9, c.PL_Z + 3.6, "Pads on the|buzzer side")
-    d.text(-c.X - 1.5, -16, "BUZZER", 2.6, True, "end")
-    d.text(-c.X - 1.5, -19, "SIDE", 2.6, True, "end")
-    d.text(c.X + 1.5, -16, "POT", 2.6, True, "start")
-    d.text(c.X + 1.5, -19, "SIDE", 2.6, True, "start")
-    return d.svg()
+def shape(kind, fill="#fff", **k):
+    return f'<{kind} {" ".join(f"{a}=\'{v}\'" for a, v in k.items())} fill="{fill}" stroke="#000" stroke-width="1.5"/>'
 
 
 def switch_svg():
-    """Switch board, button side up: pads away from the button."""
-    s = ['<svg viewBox="0 0 330 128" width="100%">',
-         '<rect x="105" y="8" width="112" height="112" fill="#eee" stroke="#000" stroke-width="1.5"/>',
-         '<rect x="118" y="44" width="40" height="40" fill="#ccc" stroke="#000" stroke-width="1.5"/>',
-         '<circle cx="138" cy="64" r="9" fill="#fff" stroke="#000" stroke-width="1.5"/>']
-    for y, n, t in ((20, "IN", ("F and G", "from battery")), (78, "OUT", ("D and E to ESP,", "C from button"))):
-        for i in (0, 1):
-            s.append(f'<circle cx="205" cy="{y + 6 + 18 * i}" r="5" fill="#fff" stroke="#000" stroke-width="1.5"/>')
-            s.append(f'<text x="226" y="{y + 11 + 15 * i}" font-size="11">{t[i]}</text>')
-        s.append(f'<text x="192" y="{y + 19}" text-anchor="end" font-size="12" font-weight="700">{n}</text>')
-    s.append('<text x="96" y="60" text-anchor="end" font-size="11" font-weight="700">Button near</text>')
-    s.append('<text x="96" y="74" text-anchor="end" font-size="11" font-weight="700">this edge</text></svg>')
-    return "".join(s)
+    """Button side up. Pad positions are not measured: the names on the board decide."""
+    s = [txt(110, 14, "POWER SWITCH"), shape("rect", "#eee", x=20, y=24, width=112, height=112),
+         shape("rect", "#ccc", x=32, y=60, width=40, height=40), shape("circle", cx=52, cy=80, r=9)]
+    for y, name, to in ((40, f"IN {M}", f"Battery {M}"), (64, "IN +", "Battery +"), (96, "OUT +", "ESP BAT +"),
+                        (120, f"OUT {M}", f"ESP BAT {M}")):
+        s += [shape("circle", cx=121, cy=y, r=5), txt(111, y + 4, name, "end", 10), txt(140, y + 4, to, "start")]
+    s += [txt(140, 138, "SELECT GND", "start"), txt(110, 154, "Match the names printed on the board", size=10, bold=False)]
+    return '<svg viewBox="0 0 226 160" width="66mm">' + "".join(s) + "</svg>"
 
 
-CSS = """@page{size:letter;margin:9mm 12mm 8mm}*{box-sizing:border-box}
-body{font:10pt/1.3 'Noto Sans','DejaVu Sans',Arial,sans-serif;color:#000;margin:0}
-h1{font-size:15pt;margin:0 0 .5mm}h2{font-size:11.5pt;margin:2mm 0 .8mm;padding-top:1mm;border-top:1.5pt solid #000;break-after:avoid}
-p{margin:0 0 1mm}table{border-collapse:collapse;width:100%;margin:.5mm 0 1.2mm}
-th{text-align:left;font-size:8pt;border-bottom:1pt solid #000;padding:.2mm 1mm;white-space:nowrap}
-td{border-bottom:.5pt solid #888;padding:.6mm 1mm}.n{text-align:right;white-space:nowrap}tr{break-inside:avoid}
-.box{width:6mm}.box::before,.do li::before{content:"";display:inline-block;width:3mm;height:3mm;border:1pt solid #000;vertical-align:-.4mm}
-.do{list-style:none;margin:0 0 1mm;padding:0}.do li{padding-left:5.5mm;margin:0 0 .9mm;text-indent:-5.5mm}.do li::before{margin-right:2mm}
-.tag{display:inline-block;min-width:6mm;text-align:center;border:1pt solid #000;border-radius:3mm;font-weight:700;font-size:8.5pt;line-height:1.2;padding:0 1mm}
-.stop{border:1.7pt solid #000;padding:1mm 2mm;margin:1mm 0;break-inside:avoid}.new{break-before:page;border-top:0;margin-top:0;padding-top:0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:0 7mm}.pl{display:grid;grid-template-columns:92mm 1fr;gap:4mm;align-items:center}
-.nw{white-space:nowrap}.strip td{text-align:center;border:.5pt solid #888;padding:.5mm}
-.gr{display:grid;grid-template-columns:82mm 1fr;gap:6mm}.st{display:grid;grid-template-columns:1fr 66mm;gap:5mm;align-items:center}
-.sm{grid-template-columns:84mm 1fr!important}
-.four{display:grid;grid-template-columns:72mm 1fr;gap:4mm;align-items:center}
-.side{display:grid;grid-template-columns:66mm 1fr;gap:4mm;align-items:center}"""
+def legs(title, body, pins, note):
+    """A part with its legs up; pins = (x, where it goes)."""
+    s = [txt(75, 12, title)] + [shape("rect", x=x - 3, y=38, width=6, height=24) for x, _ in pins]
+    s += [txt(x, 32, t) for x, t in pins] + [body, txt(75, 124, note, size=10, bold=False)]
+    return '<svg viewBox="0 0 150 128" width="45mm">' + "".join(s) + "</svg>"
+
+
+def parts_svg():
+    pot = shape("rect", "#ccc", x=30, y=62, width=90, height=48) + shape("circle", cx=75, cy=86, r=14)
+    btn = shape("circle", "#ccc", cx=75, cy=86, r=26)
+    buz = shape("circle", "#ccc", cx=75, cy=86, r=26) + txt(63, 84, "+", size=16) + txt(87, 84, M, size=16)
+    return (legs("POT", pot, ((40, "3V3"), (75, "D1"), (110, "GND")), "shaft facing you, legs up")
+            + legs("START", btn, ((55, "D0"), (95, "GND")), "")
+            + legs("SELECT", btn, ((55, "D3"), (95, "GND")), "")
+            + legs("BUZZER", buz, ((55, "D7"), (95, "GND")), ""))
+
+
+CSS = """@page{size:letter;margin:9mm 14mm}body{font:11pt/1.2 'Noto Sans','DejaVu Sans',Arial,sans-serif;color:#000;margin:0}
+.d{display:flex;justify-content:space-between;align-items:center;margin-bottom:2mm}table{border-collapse:collapse;width:100%}
+th{text-align:left;border-bottom:1.5pt solid #000;padding:1mm 2mm}td{border-bottom:.5pt solid #888;padding:.85mm 2mm}
+.n{text-align:right;font-weight:700}.c{width:38mm;border-left:.5pt solid #888}"""
 
 
 def html():
-    lk = [(tag("A"), "SELECT <b>outer</b> leg to START <b>outer</b> leg", cut("A")),
-          (tag("B"), f"SELECT <b>outer</b> leg to buzzer <b>{MINUS}</b>", cut("B")),
-          (tag("C"), "SELECT <b>outer</b> leg. Other end: step 3", cut("C"))]
-    return f"""<!doctype html><html lang=en><meta charset=utf-8><title>Tamagotchi soldering guide</title><style>{CSS}</style>
-<h1>Tamagotchi soldering guide</h1>
-<p>Work in order. Tape each wire's tag to its loose end. Lengths are in mm, with 3 mm to strip at each end.</p>
-<h2>Before you start</h2>
-{do("Screen and ESP: pull off the header plastic, clip pins to 1.5 mm.", "Pot: cut shaft to 5 mm past the thread.",
-    "Battery: find + with a meter, tape both ends, set aside.", "Code: use the GPIO numbers in step 4.")}
-<h2>Step 1. Solder wires to the parts, on the bench</h2>
-<p><b>Left and right are as seen from the front.</b> Buzzer and SELECT left, pot and START right.</p>
-<p><b>Screen:</b> 7-wire ribbon, <b>{RIBBON} mm</b>, last 15 mm split. Go by the names printed on the board. <b>BLK gets no ribbon wire:</b> join it to VCC with a {CUT[JUMPER]} mm jumper, flat behind the pins.</p>
-<table class=strip><tr>{"".join(f"<td><b>{leg}</b><br>{tag(t)}</td>" for t, n, p, leg, _ in
-    sorted(ESP, key=lambda x: list(w.W).index(x[1])) if p == "Screen")}<td><b>BLK</b><br>jumper to VCC</td><td class=box></td></tr></table>
-<div class=gr><div>{table(("Tag", "Other parts", "mm"), bench_rows("Pot") + bench_rows("Buzzer") + bench_rows("button"))}</div>
-<div>{table(("Tag", "Ground wires", "mm"), lk)}
-<p>Twist A, B and C into one joint on the SELECT button.</p></div></div>
-
-
-<h2>Step 2. Put the parts in the front half</h2>
-<p>Seen from inside, so <b>left and right are swapped</b>.</p>
-<div class="pl sm"><div>{front_svg()}</div><div>{do("Case nuts into the four corner slots.", "Screen and screws, then buttons, pot, buzzer.",
-    "Ribbon flat behind the screen, pointing down.", "<b>Empty</b> battery tray over the ribbon.")}
-<div class=stop><b>The tray can't go in after the ESP is soldered.</b></div></div></div>
-<h2>Step 3. Switch board to ESP</h2>
-<p>ESP <b>underside up, USB at the top</b>: BAT {MINUS} is left, BAT + is right.</p>
-<div class=st><div>{table(("Tag", "From", "To", "mm"), [(tag("D"), "Switch board <b>OUT +</b>", "ESP <b>BAT +</b>", cut("D")),
-    (tag("E"), f"Switch board <b>OUT {MINUS}</b>", f"ESP <b>BAT {MINUS}</b>", cut("E")),
-    (tag("C"), "SELECT button's loose end", f"Switch board <b>OUT {MINUS}</b>", "&ndash;")])}
-<p>Twist C and E into one joint. Pad order may differ: <b>go by the printed names.</b></p></div>
-<div>{switch_svg()}</div></div>
-
-<h2 class=new>Step 4. Wires to the ESP</h2>
-<p>Tape the ESP to card over the empty tray, underside up. Solder in this order. Trim screen wires one at a time, measured from the screen.</p>
-<div class=four><div>{xiao_svg()}
-<p><b>Lay wires flat</b> toward the middle, then out past the <b>bottom edge</b>. Keep the two long edges clear: they slide in the rails.</p></div>
-<div>{table(("Tag", "Wire from", "Solder to", "Trim, mm", "Joint"), esp_rows())}</div></div>
-<div class="two top"><div><h2>Step 5. Test on USB, with no battery</h2>
-{do(f"Meter: no steady beep from <b>3V3 to GND</b> or <b>BAT + to BAT {MINUS}</b>.",
-    "Plug in USB, load the code. Test screen, buttons, pot, buzzer.")}
-<div class=stop><b>Fix any fault before adding the battery.</b> Unplug if the ESP gets hot.</div>
-</div><div><h2>Step 6. Battery</h2>
-<div class=stop><b>One wire at a time.</b> Keep the other taped. Never let them touch or cut both at once.</div>
-{do("<b>Unplug USB.</b>")}
-{table(("Tag", "From", "To", "mm"), [(tag("F"), f"Battery <b>{MINUS}</b>", f"Switch board <b>IN {MINUS}</b>", cut("F")),
-    (tag("G"), "Battery <b>+</b>", "Switch board <b>IN +</b>", cut("G"))])}
-{do("Switch on: the ESP runs. Switch <b>off</b>.")}
-</div></div>
-<h2>Step 7. Close it up</h2>
-<p><b>Turn the ESP over:</b> metal can up, solder joints down.</p>
-<div class=pl><div>{back_svg()}</div><div>{do("Battery into the tray.", "Antenna into its pocket. <b>Don't trim it.</b> Plug it into the ESP.",
-    "Plunger, then switch board, button down.",
-    "Slide the ESP up its rails, USB first, wires out of the bottom on both sides of the post. Stop screw (M2 x 5).",
-    "Fold the antenna cable beside the ESP, buzzer side. Fold other spare wire between the pot and buzzer.",
-    "Close like a book, hinged on the <b>buzzer side</b>. Pinch nothing.",
-    "Test again, with Wi-Fi and Bluetooth. Then four screws and the knob.")}
-<p><b>To charge:</b> USB in, power switch <b>on</b>.</p></div></div>
-</html>"""
+    body = "".join(f"<tr><td>{a}<td>{b}<td class=n>{CUT[n]}<td class=c></tr>" for n, a, b in rows())
+    return (f"<!doctype html><html lang=en><meta charset=utf-8><title>Tamagotchi wire list</title><style>{CSS}</style>"
+            f"<div class=d>{xiao_svg()}{switch_svg()}</div><div class=d>{parts_svg()}</div><table><tr><th>From<th>To<th class=n>Cut, mm<th class=c>Color</tr>{body}</table></html>")
 
 
 if __name__ == "__main__":
