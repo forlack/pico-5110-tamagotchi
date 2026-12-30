@@ -62,10 +62,13 @@ Add a dab of glue to the nuts so they stay put.
 - TFT and XIAO headers: pry off the plastic strip, clip the pins to 1.5 mm, solder wires to the stubs.
 - Pot: cut the shaft to 5 mm beyond the end of the threaded bushing (4.2 mm off).
 - Leads: 28 AWG ribbon cable (1.27 mm pitch, 1 mm thick), 21 wires, routed one by one in `wiring.py`
-  (`show_wires` in the viewer). The TFT's 8-way ribbon lies flat behind its board, turns back under the
-  tray, splits four and four round the stop screw and runs up between the XIAO and the lid. Keep the pot's
+  (`show_wires` in the viewer). The TFT's 7-way ribbon lies flat behind its board, turns back under the
+  tray, splits round the stop screw and runs up between the XIAO and the lid. Keep the pot's
   wires above the ribbon. Cut lengths in `soldering.pdf` let the lid open flat, hinged on
   the buzzer side; fold the spare into the gap between the pot and the buzzer (grey box in the viewer).
+- Pins: screen SCL D8, SDA D10, RES D6, DC D4, CS D5; START (right) D0, SELECT (left) D3; pot wiper D1; buzzer D7.
+  D2 and D9 are free. The screen's BLK is jumpered to its VCC, so the backlight is always on.
+  Buttons switch to ground: use `INPUT_PULLUP`, pressed reads `LOW`. Which side is START is assumed; swap D0 and D3 in code if not.
 - Join the pot's 3.3 V and ground at the XIAO, and the button and buzzer grounds at the latch's OUT-.
 - Wiring: battery -> latch IN, latch OUT -> XIAO BAT pads. Switch the latch on to charge.
   On the S3 Plus the BAT pads sit side by side at the end away from the USB, minus on the 5V side

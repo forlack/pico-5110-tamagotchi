@@ -2,8 +2,7 @@
 1.27 mm pitch, split where needed). refs.py exports them for the viewer and checks them.
 Print the wire-to-wire check and cut lengths:  ~/.local/venvs/cad/bin/python wiring.py
 
-The XIAO pins are a suggestion: any GPIO works in firmware (the pot needs
-an ADC1 pin: any but D6 and D7). soldering.py turns this into the printed soldering sheet.
+The XIAO pins are the ones the firmware uses. D2 and D9 are free. soldering.py turns this into the printed soldering sheet.
 """
 from itertools import combinations
 from math import ceil, dist
@@ -40,22 +39,24 @@ YT = 17.6                      # TFT leads turn sideways here
 YR = 20.9                      # leads past the buzzer, along the lid
 zl, zb, zz, yp = c.POT_Z + 14.24, c.BTN[0][1], c.BUZ_Z, c.POT_Y    # pot lugs, button tabs, buzzer
 # --- TFT: 8-way ribbon, flat behind the board, under the tray, then split four and four ---
-tft = [("GND", 1, "GND", 1, L2, 0), ("VCC", 1, "3V3", 2, L2, 7), ("SCL", 1, "D8", 4, L2, 4),
-       ("SDA", 1, "D10", 3, L2, 5), ("RES", -1, "D6", 4, L1, 3), ("DC", -1, "D5", 4, L2, 6),
-       ("CS", 1, "D7", 4, L1, 1), ("BLK", 1, "D9", 3, L1, 2)]
+tft = [("GND", 1, "GND", 1, L2, 0), ("VCC", 1, "3V3", 2, L2, 2), ("SCL", 1, "D8", 3, L1, 4),
+       ("SDA", 1, "D10", 3, L2, 6), ("RES", -1, "D6", 4, L1, 3), ("DC", -1, "D4", 3, L1, 5),
+       ("CS", -1, "D5", 4, L2, 7)]
 for k, (n, side, p, col, layer, row) in enumerate(tft):
     xh, xr, z = -8.89 + 2.54 * k, PITCH * (k - 3.5), -8.0 - 1.3 * row
     W[f"tft_{n}"] = [(xh, YF, 18.2), (xh, YF, 15), (xr, YF, 6), (xr, YF, z), (xr, YT, z)] + \
         pin(side, p, col, layer, z, YT)
+# backlight always on: a jumper across the screen's own pins, so 3V3 on the ESP gets two wires, not three
+W["tft_BLK"] = [(8.89, YF, 18.2), (8.89, YF + 1.2, 18.2), (-6.35, YF + 1.2, 18.2), (-6.35, YF, 18.2)]
 # --- pot: over the ribbon, between the tray and the lid ---
 W["pot_3V3"] = [(10.0, yp - 5, zl), (8.8, yp - 5, zl), (8.6, yp - 5, zl - 1.4), (8.6, YB, zl - 1.4), (8.6, YB, -5.2)] + \
     pin(1, "3V3", 2, L1, -5.2, YB)
 W["pot_GND"] = [(10.0, yp + 5, zl), (9.4, yp + 5, zl), (9.4, yp + 5, -3.8), (9.4, YB, -3.8)] + pin(1, "GND", 1, L1, -3.8, YB)
-W["pot_wiper"] = [(10.0, yp, zl), (7.2, yp, zl), (7.2, YA, zl), (7.2, YA, -2.4)] + pin(-1, "D2", 2, L1, -2.4, YA)
+W["pot_wiper"] = [(10.0, yp, zl), (7.2, yp, zl), (7.2, YA, zl), (7.2, YA, -2.4)] + pin(-1, "D1", 2, L1, -2.4, YA)
 # --- buttons and buzzer: up the middle, then up the left ---
-W["buzzer"] = [(-5.5, yp - 0.6, zz + 2.6), (-5.3, yp - 0.6, zz + 0.9)] + pin(-1, "D4", 3, L1, zz + 0.9, yp - 0.6)
+W["buzzer"] = [(-5.5, yp - 0.6, zz + 2.6), (-5.3, 12.6, zz + 0.9), (4.4, 12.6, zz + 0.9), (4.4, 12.6, -17)] + pin(1, "D7", 4, L1, -17, 12.6)     # over the pot body
 W["button_left"] = [(-6.85, 12.6, zb), (-2.5, 14.3, zb), (-2.5, 14.3, zz - 0.5)] + pin(-1, "D3", 3, L2, zz - 0.5, 14.3)
-W["button_right"] = [(6.85, 12.6, zb), (3.5, 12.9, zb), (3.5, 12.9, zz - 1.9)] + pin(-1, "D1", 2, L2, zz - 1.9, 12.9)
+W["button_right"] = [(6.85, 12.6, zb), (3.5, 12.9, zb), (3.5, 12.9, zz - 1.9)] + pin(-1, "D0", 2, L2, zz - 1.9, 12.9)
 # --- ground chain: latch OUT- to both buttons and the buzzer ---
 zp, yl = c.PL_Z, c.LAT_Y0 + 0.85
 W["gnd_a"] = [(-12.7, yl - 1.3, zp - 5.8), (-12.7, 12.6, zp - 5.8), (-11.5, 12.6, zb)]
@@ -72,7 +73,7 @@ W["out_b"] = [(-12.7, yl, zp - 3.8), (-17.05, YR, zp - 3.8), (-17.05, YR, -9.0),
               (-9.5, YC, -4.0), (-COL[0], YC, -4.0), (-COL[0], L1, -4.0), (-COL[0], L1, BAT_PADS[1] - 0.9), (1, YP, BAT_PADS[1] - 0.9)]
 
 # same net: these may touch
-SAME = [{"tft_VCC", "pot_3V3"}, {"tft_GND", "pot_GND"}, {"gnd_a", "gnd_b", "gnd_c"}]
+SAME = [{"tft_VCC", "pot_3V3", "tft_BLK"}, {"tft_GND", "pot_GND"}, {"gnd_a", "gnd_b", "gnd_c"}]
 # spare length from cut_list() folds up between the pot and the buzzer
 SLACK = (-3.6, 4.8, 3.3, 12.0, -32.0, -19.0)
 
@@ -106,7 +107,7 @@ def wire_gaps():
     return sorted(out)
 
 
-LID_ONLY, FRONT_ONLY = ("out_a", "out_b"), ("gnd_b", "gnd_c")
+LID_ONLY, FRONT_ONLY = ("out_a", "out_b"), ("gnd_b", "gnd_c", "tft_BLK")
 END, SPARE = 3, 6              # stripped at each end; extra for hand soldering
 
 

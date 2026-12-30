@@ -10,22 +10,24 @@ import wiring as w
 
 GPIO = dict(D0=1, D1=2, D2=3, D3=4, D4=5, D5=6, D6=43, D7=44, D8=7, D9=8, D10=9)
 CUT = {n: v[2] for n, v in w.cut_list().items()}
-RIBBON = max(v for n, v in CUT.items() if n.startswith("tft_"))
+RIBBON = max(v for n, v in CUT.items() if n.startswith("tft_") and n != "tft_BLK")
 
 # tag, wire, part, leg, pad. Tags follow the order they go on the ESP: the layer nearest the board first
 ESP = [("1", "pot_3V3", "Pot", "outer leg nearest the screen", "3V3"), ("2", "tft_VCC", "Screen", "VCC", "3V3"),
        ("3", "pot_GND", "Pot", "outer leg nearest the back", "GND"), ("4", "tft_GND", "Screen", "GND", "GND"),
-       ("5", "tft_CS", "Screen", "CS", "D7"), ("6", "tft_BLK", "Screen", "BLK", "D9"), ("7", "tft_RES", "Screen", "RES", "D6"),
-       ("8", "pot_wiper", "Pot", "middle leg", "D2"), ("9", "buzzer", "Buzzer", "+", "D4"),
-       ("10", "tft_SCL", "Screen", "SCL", "D8"), ("11", "tft_SDA", "Screen", "SDA", "D10"), ("12", "tft_DC", "Screen", "DC", "D5"),
-       ("13", "button_left", "Left button", "inner leg", "D3"), ("14", "button_right", "Right button", "inner leg", "D1")]
+       ("5", "tft_SCL", "Screen", "SCL", "D8"), ("6", "buzzer", "Buzzer", "+", "D7"), ("7", "tft_RES", "Screen", "RES", "D6"),
+       ("8", "tft_DC", "Screen", "DC", "D4"), ("9", "pot_wiper", "Pot", "middle leg", "D1"),
+       ("10", "tft_SDA", "Screen", "SDA", "D10"), ("11", "tft_CS", "Screen", "CS", "D5"),
+       ("12", "button_left", "SELECT button (left)", "inner leg", "D3"),
+       ("13", "button_right", "START button (right)", "inner leg", "D0")]
+JUMPER = "tft_BLK"             # on the screen itself, BLK to VCC
 POWER = {"A": "gnd_b", "B": "gnd_c", "C": "gnd_a", "D": "out_a", "E": "out_b", "F": "bat_b", "G": "bat_a"}
 MINUS = "&#8722;"
 
 
 def check():
     """The sheet must use every modelled wire once, on the pad the model uses."""
-    assert sorted([x[1] for x in ESP] + list(POWER.values())) == sorted(w.W)
+    assert sorted([x[1] for x in ESP] + list(POWER.values()) + [JUMPER]) == sorted(w.W)
     z = {**w.LEFT, **w.RIGHT}
     for _, n, _, _, pad in ESP:
         x, _, zz = w.W[n][-1]
@@ -59,8 +61,9 @@ def esp_rows():
     for t, n, p, leg, pad in ESP:
         to = f"<b>{pad}</b>" + (f" &nbsp;(GPIO {GPIO[pad]})" if pad in GPIO else "")
         p2 = leg.replace("outer leg", "leg")
+        who = p.split(" (")[0] if "button" in p else f"{p}, {p2}"
         note = {"1": "1 + 2", "2": "together", "3": "3 + 4", "4": "together"}.get(t, "")
-        out.append((tag(t), f"{p}, {p2}", f"<span class=nw>ESP {to}</span>", CUT[n] if p == "Screen" else "&ndash;", note))
+        out.append((tag(t), who, f"<span class=nw>ESP {to}</span>", CUT[n] if p == "Screen" else "&ndash;", note))
     return out
 
 
@@ -162,8 +165,8 @@ def front_svg():
     d.note(-1, -20, c.X + 1, c.POT_Z + 1, "Shaft out|this side")
     d.note(1, -16, -5, c.BUZ_Z + 2.6, "Buzzer legs|point to|the middle")
     y = c.BTN[0][1]
-    d.note(1, -36, -10.5, y + 3, "LEFT button|wire 13 on the leg|nearer the middle")
-    d.note(-1, -36, 10.5, y + 3, "RIGHT button|wire 14 on the leg|nearer the middle")
+    d.note(1, -36, -10.5, y + 3, "SELECT button|wire 12 on the leg|nearer the middle")
+    d.note(-1, -36, 10.5, y + 3, "START button|wire 13 on the leg|nearer the middle")
     return d.svg()
 
 
@@ -241,9 +244,9 @@ td{border-bottom:.5pt solid #888;padding:.6mm 1mm}.n{text-align:right;white-spac
 
 
 def html():
-    lk = [(tag("A"), f"Left button <b>outer</b> to right button <b>outer</b> leg", cut("A")),
-          (tag("B"), f"Left button <b>outer</b> leg to buzzer <b>{MINUS}</b>", cut("B")),
-          (tag("C"), "Left button <b>outer</b> leg. Other end: step 3", cut("C"))]
+    lk = [(tag("A"), "SELECT <b>outer</b> leg to START <b>outer</b> leg", cut("A")),
+          (tag("B"), f"SELECT <b>outer</b> leg to buzzer <b>{MINUS}</b>", cut("B")),
+          (tag("C"), "SELECT <b>outer</b> leg. Other end: step 3", cut("C"))]
     return f"""<!doctype html><html lang=en><meta charset=utf-8><title>Tamagotchi soldering guide</title><style>{CSS}</style>
 <h1>Tamagotchi soldering guide</h1>
 <p>Work in order. Tape each wire's tag to its loose end. Lengths are in mm, with 3 mm to strip at each end.</p>
@@ -251,13 +254,13 @@ def html():
 {do("Screen and ESP: pull off the header plastic, clip pins to 1.5 mm.", "Pot: cut shaft to 5 mm past the thread.",
     "Battery: find + with a meter, tape both ends, set aside.", "Code: use the GPIO numbers in step 4.")}
 <h2>Step 1. Solder wires to the parts, on the bench</h2>
-<p><b>Left and right are as seen from the front.</b> Buzzer left, pot right.</p>
-<p><b>Screen:</b> 8-wire ribbon, <b>{RIBBON} mm</b>, last 15 mm split. Go by the names printed on the board.</p>
+<p><b>Left and right are as seen from the front.</b> Buzzer and SELECT left, pot and START right.</p>
+<p><b>Screen:</b> 7-wire ribbon, <b>{RIBBON} mm</b>, last 15 mm split. Go by the names printed on the board. <b>BLK gets no ribbon wire:</b> join it to VCC with a {CUT[JUMPER]} mm jumper, flat behind the pins.</p>
 <table class=strip><tr>{"".join(f"<td><b>{leg}</b><br>{tag(t)}</td>" for t, n, p, leg, _ in
-    sorted(ESP, key=lambda x: list(w.W).index(x[1])) if p == "Screen")}<td class=box></td></tr></table>
+    sorted(ESP, key=lambda x: list(w.W).index(x[1])) if p == "Screen")}<td><b>BLK</b><br>jumper to VCC</td><td class=box></td></tr></table>
 <div class=gr><div>{table(("Tag", "Other parts", "mm"), bench_rows("Pot") + bench_rows("Buzzer") + bench_rows("button"))}</div>
 <div>{table(("Tag", "Ground wires", "mm"), lk)}
-<p>Twist A, B and C into one joint on the left button.</p></div></div>
+<p>Twist A, B and C into one joint on the SELECT button.</p></div></div>
 
 
 <h2>Step 2. Put the parts in the front half</h2>
@@ -269,7 +272,7 @@ def html():
 <p>ESP <b>underside up, USB at the top</b>: BAT {MINUS} is left, BAT + is right.</p>
 <div class=st><div>{table(("Tag", "From", "To", "mm"), [(tag("D"), "Switch board <b>OUT +</b>", "ESP <b>BAT +</b>", cut("D")),
     (tag("E"), f"Switch board <b>OUT {MINUS}</b>", f"ESP <b>BAT {MINUS}</b>", cut("E")),
-    (tag("C"), "Left button's loose end", f"Switch board <b>OUT {MINUS}</b>", "&ndash;")])}
+    (tag("C"), "SELECT button's loose end", f"Switch board <b>OUT {MINUS}</b>", "&ndash;")])}
 <p>Twist C and E into one joint. Pad order may differ: <b>go by the printed names.</b></p></div>
 <div>{switch_svg()}</div></div>
 
