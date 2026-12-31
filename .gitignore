@@ -20,3 +20,11 @@ cad/step/
 cad/ref/
 cad/original/
 __pycache__/
+
+# Carrier-board version: generated files
+pcb_version/stl/
+pcb_version/step/
+pcb_version/ref/
+pcb_version/renders/
+*.kicad_prl
+~*.lck

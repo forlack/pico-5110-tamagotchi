@@ -1,0 +1,39 @@
+{
+ "board": {
+  "design_settings": {
+   "rules": {
+    "min_clearance": 0.1524,
+    "min_track_width": 0.1524,
+    "min_via_diameter": 0.508,
+    "min_through_hole_diameter": 0.254,
+    "min_via_annular_width": 0.127,
+    "min_copper_edge_clearance": 0.381,
+    "min_hole_to_hole": 0.25,
+    "min_hole_clearance": 0.2,
+    "min_resolved_spokes": 1,
+    "min_text_height": 0.6,
+    "min_text_thickness": 0.1
+   },
+   "rule_severities": {
+    "lib_footprint_issues": "ignore"
+   }
+  }
+ },
+ "net_settings": {
+  "classes": [
+   {
+    "name": "Default",
+    "clearance": 0.2,
+    "track_width": 0.25,
+    "via_diameter": 0.6,
+    "via_drill": 0.3
+   }
+  ]
+ },
+ "meta": {
+  "filename": "tamagotchi-carrier.kicad_pro",
+  "version": 3
+ },
+ "pcbnew": {},
+ "schematic": {}
+}

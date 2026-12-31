@@ -1,32 +1,35 @@
 # Handoff
-_Updated 2026-12-29 22:54 · claude 5ea090bd · host cachyos · branch main_
+_Updated 2026-12-30 17:04 · claude 5ea090bd · host cachyos · branch main_
 
 ## Status
-The pot's outer legs are now the 3V3 and ground bus, so every XIAO pin and latch pad gets one wire. The one-page sheet was
-updated and sent to the printer; earlier printouts are out of date. The case did not change. No print of plate 1 or 2 has been
-reported yet.
+New alternative in `pcb_version/`: a small carrier board (19.9 x 47.2 mm, for OSH Park) and a smaller case to fit it. The design is complete and
+under review; nothing is ordered or printed. The hand-wired version in `cad/` is unchanged.
 
 ## Verify
-`~/.local/venvs/cad/bin/python cad/refs.py`: exit 0, 0 of 21 wires overlapping; known harmless overlaps, the battery + wire
-brushing the stop rib while the XIAO slides in, and a ground wire touching the pot leg it is soldered to (run this session).
+`pcb_version/run.sh`: 0 design-rule errors, 0 unconnected; 1111 case checks, the only hits being the four lid screws biting into plastic on purpose
+(case checks run this session after the last case change; board checks after the last label change).
 
 ## Done
-- Bus wiring in `cad/wiring.py`; which wires share a joint is in `cad/README.md`, under Prepare.
-- Corrected there: the tray can go in after the XIAO is soldered, so all but the battery can be done on the bench.
+- Carrier board, case, collision checks, viewer and true-size print: `pcb_version/README.md` has the details, soldering order and open points.
 
 ## Next steps
-1. Print plate 1 and try the fits listed in `cad/README.md`, then print plate 2.
+1. Before ordering: lay the real screen, ESP and latch on `pcb_version/print-1to1-hp.pdf`, and measure the screen's pins and its back.
+2. Measure the current into the screen's BLK pin. 20 mA or less: move the backlight to D9 in `pcb_version/dims.py`. Otherwise leave it.
+3. Hand-wired version: print plate 1 and try the fits listed in `cad/README.md`, then print plate 2.
 
 ## Key files
-- `cad/wiring.py`, `cad/soldering.py`, `cad/case.py`, `cad/README.md`
+- `pcb_version/dims.py`, `pcb_version/board.py`, `pcb_version/case.py`, `pcb_version/README.md`
 
 ## Open questions
-- Which side START is on: the sheet assumes right. It can be swapped in code.
-- Not measured yet: where the battery's leads exit, the latch board's pad positions, pot thread length, buzzer diameter.
-- Wi-Fi and Bluetooth range with the case closed: not tested.
+- Which side START is on: both versions assume right. It can be swapped in code.
+- Not measured yet: where the battery's leads exit, pot thread length, buzzer diameter, the latch's hole spacing (12.2 mm from a photo).
+- Not tested: Wi-Fi range with the case closed, charging through the latch.
+
+## Suggestions (not discussed)
+- Add the OSH Park prices, limits and plated-slot notes to the shared PCB guide.
 
 <!-- ctx:sessions -->
 ## Sessions since last handoff
 Ran on host `cachyos`. Their transcripts exist only on that machine: elsewhere, this summary is all there is, so don't search for them.
-- 2026-12-29 22:54 · claude `5ea090bd` (this session; summarized above) · Tomagotchi enclosure with XIAO S3
+- 2026-12-30 17:04 · claude `5ea090bd` (this session; summarized above) · Tomagotchi enclosure with XIAO S3
 <!-- /ctx:sessions -->
