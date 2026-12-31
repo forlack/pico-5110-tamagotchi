@@ -1,7 +1,7 @@
 # Tamagotchi with a carrier board (alternative version)
 
 Same screen, ESP, pot, buttons, buzzer, latch and battery as the hand-wired case in `../cad`, which this doesn't touch.
-A small board replaces most of the wiring. **Not ordered, printed or tested yet.**
+A small board replaces most of the wiring. **Three rev A boards ordered 2026-12-30; nothing is printed or tested yet.**
 
 | | Hand-wired | This |
 |---|---|---|
@@ -9,7 +9,7 @@ A small board replaces most of the wiring. **Not ordered, printed or tested yet.
 | Wires to cut | 21 | 11 short ones: buttons 4, pot 3, buzzer 2, battery 2 |
 
 Board: 19.9 x 47.2 mm, 2 layers, all through-hole. **Order OSH Park's "2oz 0.8mm" service, not the default 1.6 mm:** the screen's 2.5 mm pins are too
-short for the thicker one. Both list $5 per square inch for three copies (December 2026), so about $7.28; this one ships in 12-21 days. They take `tamagotchi-carrier.kicad_pcb` directly.
+short for the thicker one. Both list $5 per square inch for three copies (December 2026), so $7.25 at rev A; this one ships in 12-21 days. They take `tamagotchi-carrier.kicad_pcb` directly.
 
 ## Files
 
@@ -19,10 +19,17 @@ short for the thicker one. Both list $5 per square inch for three copies (Decemb
 - `assembly.scad`: viewer. `print_1to1.py`: true-size sheet of the board
 - `check.py` needs the bought-part models in `../cad/original`
 
-## Before ordering
+## Rev A, ordered 2026-12-30
 
-1. Print `print-1to1.pdf` at 100 % (`print-1to1-hp.pdf` on the HP LaserJet, which prints 1.7 % small), measure its ruler, and lay the real screen, ESP and latch on it. The latch's hole spacing (12.2 mm)
-   comes from the seller's photo, not a measurement.
+OSH Park, three boards, "2 oz copper, 0.8mm thickness" ticked in the cart, $7.25 before shipping. The file is
+`tamagotchi-carrier.kicad_pcb` as of commit `7f90f82`; their preview matched it, slots included. Measured first and good: the screen's pins, the
+back of the screen, and the latch's holes. After Dark (black) was considered but only comes in 1.6 mm. If a hole, outline or net in `dims.py`
+changes from here on, raise `REV` in `board.py`: the case has to keep fitting the boards that were ordered.
+
+## Before ordering another
+
+1. Print `print-1to1.pdf` at 100 % (`print-1to1-hp.pdf` on the HP LaserJet, which prints 1.7 % small), measure its ruler, and lay the real screen, ESP and latch on it. The latch's holes should be about 12.2 mm
+   apart, centre to centre.
 2. Check that nothing on the back of the screen stands more than 1.2 mm: the board sits 1.4 mm behind it.
 3. Measure the screen's pins from its board: 2.4 mm at least (1.4 mm gap + 0.8 mm board).
 

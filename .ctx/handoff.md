@@ -1,28 +1,28 @@
 # Handoff
-_Updated 2026-12-30 17:04 · claude 5ea090bd · host cachyos · branch main_
+_Updated 2026-12-30 17:15 · claude 5ea090bd · host cachyos · branch main_
 
 ## Status
-New alternative in `pcb_version/`: a small carrier board (19.9 x 47.2 mm, for OSH Park) and a smaller case to fit it. The design is complete and
-under review; nothing is ordered or printed. The hand-wired version in `cad/` is unchanged.
+Three rev A carrier boards were ordered from OSH Park on 2026-12-30 (0.8 mm service, 12-21 days plus holiday delays). The case for them
+(`pcb_version/`) is ready to print but not printed. The hand-wired version in `cad/` is unchanged.
 
 ## Verify
-`pcb_version/run.sh`: 0 design-rule errors, 0 unconnected; 1111 case checks, the only hits being the four lid screws biting into plastic on purpose
-(case checks run this session after the last case change; board checks after the last label change).
+`pcb_version/run.sh`: 0 design-rule errors, 0 unconnected; the case checks only hit where lid screws bite into plastic on purpose (run this session,
+before the order; only comments and notes changed since).
 
 ## Done
-- Carrier board, case, collision checks, viewer and true-size print: `pcb_version/README.md` has the details, soldering order and open points.
+- Order details, what was measured first, and which commit was sent: `pcb_version/README.md`, "Rev A".
 
 ## Next steps
-1. Before ordering: lay the real screen, ESP and latch on `pcb_version/print-1to1-hp.pdf`, and measure the screen's pins and its back.
-2. Measure the current into the screen's BLK pin. 20 mA or less: move the backlight to D9 in `pcb_version/dims.py`. Otherwise leave it.
+1. Print `pcb_version/stl/print_plate_1.stl` and see if the power button slides freely in its tube. Then plate 2: button nuts, upper lid screws.
+2. When the boards arrive: solder in the order given in `pcb_version/README.md`, and test on USB before the battery.
 3. Hand-wired version: print plate 1 and try the fits listed in `cad/README.md`, then print plate 2.
 
 ## Key files
-- `pcb_version/dims.py`, `pcb_version/board.py`, `pcb_version/case.py`, `pcb_version/README.md`
+- `pcb_version/README.md`, `pcb_version/case.py`, `pcb_version/dims.py`
 
 ## Open questions
 - Which side START is on: both versions assume right. It can be swapped in code.
-- Not measured yet: where the battery's leads exit, pot thread length, buzzer diameter, the latch's hole spacing (12.2 mm from a photo).
+- Not measured yet: where the battery's leads exit, pot thread length, buzzer diameter.
 - Not tested: Wi-Fi range with the case closed, charging through the latch.
 
 ## Suggestions (not discussed)
@@ -31,5 +31,5 @@ under review; nothing is ordered or printed. The hand-wired version in `cad/` is
 <!-- ctx:sessions -->
 ## Sessions since last handoff
 Ran on host `cachyos`. Their transcripts exist only on that machine: elsewhere, this summary is all there is, so don't search for them.
-- 2026-12-30 17:04 · claude `5ea090bd` (this session; summarized above) · Tomagotchi enclosure with XIAO S3
+- 2026-12-30 17:15 · claude `5ea090bd` (this session; summarized above) · Tomagotchi enclosure with XIAO S3
 <!-- /ctx:sessions -->
